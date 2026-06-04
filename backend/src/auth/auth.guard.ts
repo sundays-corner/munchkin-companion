@@ -10,7 +10,7 @@ export class AuthGuard implements CanActivate {
     const authHeader = request.headers['authorization'];
     if (!authHeader) throw new UnauthorizedException('Missing Authorization header');
 
-    const token = authHeader.startsWith('tma ') ? authHeader.slice(4) : authHeader;
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
     request.user = this.authService.verifyToken(token);
     return true;
   }

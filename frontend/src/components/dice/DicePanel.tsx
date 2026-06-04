@@ -13,14 +13,14 @@ const DICE_CONFIG: { type: DiceType; label: string; emoji: string; color: string
 
 export function DicePanel() {
   const { game, myPlayer, diceHistory } = useGameStore();
-  const { initData } = useAuthStore();
+  const { token } = useAuthStore();
   const [rolling, setRolling] = useState<DiceType | null>(null);
   const [lastResult, setLastResult] = useState<{ type: DiceType; results: number[]; total: number } | null>(null);
 
   function roll(diceType: DiceType) {
     if (!game || !myPlayer) return;
     setRolling(diceType);
-    const socket = getSocket(initData);
+    const socket = getSocket(token);
     socket.emit('roll_dice', { gameId: game.id, playerId: myPlayer.id, diceType });
 
     const handler = (data: any) => {

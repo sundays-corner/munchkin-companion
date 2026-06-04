@@ -4,14 +4,14 @@ import { useGameStore } from '../store/gameStore';
 import { getSocket, disconnectSocket } from '../services/socket';
 
 export function useSocket(gameId: string | null) {
-  const { initData, user } = useAuthStore();
+  const { token, user } = useAuthStore();
   const { setGameState, updatePlayer, addPlayer, removePlayer, addEvent, addDiceRoll, reset } = useGameStore();
   const socketRef = useRef<ReturnType<typeof getSocket> | null>(null);
 
   useEffect(() => {
-    if (!initData || !gameId || !user) return;
+    if (!token || !gameId || !user) return;
 
-    const socket = getSocket(initData);
+    const socket = getSocket(token);
     socketRef.current = socket;
 
     const joinGame = () => socket.emit('join_game', { gameId });
@@ -45,7 +45,7 @@ export function useSocket(gameId: string | null) {
       socket.off('dice_rolled');
       socket.off('game_ended');
     };
-  }, [initData, gameId, user]);
+  }, [token, gameId, user]);
 
   const emit = (event: string, data: object) => {
     socketRef.current?.emit(event, data);

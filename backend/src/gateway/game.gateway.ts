@@ -24,9 +24,9 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async handleConnection(client: Socket) {
     try {
-      const initData = client.handshake.auth?.initData as string;
-      if (!initData) { client.disconnect(); return; }
-      const user = this.authService.verifyToken(initData);
+      const token = client.handshake.auth?.token as string;
+      if (!token) { client.disconnect(); return; }
+      const user = this.authService.verifyToken(token);
       client.data.user = user;
     } catch {
       client.disconnect();

@@ -3,14 +3,14 @@ import { AuthUser } from '../types/game';
 
 interface AuthState {
   user: AuthUser | null;
-  initData: string;
+  token: string;
   isAuthenticated: boolean;
-  setAuth: (user: AuthUser, initData: string) => void;
+  setAuth: (user: AuthUser, token: string) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  initData: '',
+  token: '',
   isAuthenticated: false,
-  setAuth: (user, initData) => set({ user, initData, isAuthenticated: true }),
+  setAuth: (user, token) => set({ user, token, isAuthenticated: true }),
 }));

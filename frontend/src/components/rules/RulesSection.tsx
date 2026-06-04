@@ -3,6 +3,12 @@ import { Card } from '../ui/Card';
 
 const RULES = [
   {
+    id: 'setup',
+    icon: '🎲',
+    title: 'Setup',
+    content: `Divide le carte in due mazzi: **Porte** (dorso con porta) e **Tesori** (dorso con sacchetto). Mescola entrambi.\n\nDistribuisci a ogni giocatore **4 carte Porta** e **4 carte Tesoro** (rimangono in mano, non si mostrano).\n\nOgni giocatore parte come **Umano senza classe** al **Livello 1**.\n\nDetermina il primo giocatore (dado più alto), poi si procede in senso orario.`,
+  },
+  {
     id: 'objective',
     icon: '🏆',
     title: 'Obiettivo',
@@ -18,25 +24,37 @@ const RULES = [
     id: 'combat',
     icon: '⚔️',
     title: 'Combattimento',
-    content: `**Forza di Combattimento = Livello + bonus da oggetti + bonus da carte giocate**\n\nSe la tua forza è **strettamente maggiore** di quella del mostro → vinci.\nSe la tua forza è uguale o inferiore → devi fuggire.\n\n**Vittoria**: ottieni tanti Tesori quanti indicati sulla carta del mostro e sali di livello (di norma 1, a volte di più).\n\nDurante il combattimento puoi:\n• Giocare oggetti dalla mano.\n• Usare carte "Sali di un Livello".\n• Chiedere aiuto a un altro giocatore.\n• Gli altri giocatori possono potenziare il mostro con carte Potenziamento Mostro.\n\nUn combattimento non può essere abbandonato: o vinci, o fuggi.`,
+    content: `**Forza di Combattimento = Livello + bonus da oggetti + bonus da carte giocate**\n\nSe la tua forza è **strettamente maggiore** di quella del mostro → vinci. In caso di **parità vince il mostro**.\n\n**Vittoria**: ottieni tanti Tesori quanti indicati sulla carta del mostro e sali di livello (di norma 1, a volte di più).\n\nDurante il combattimento puoi:\n• Giocare oggetti dalla mano.\n• Usare carte "Sali di un Livello".\n• Chiedere aiuto a un altro giocatore.\n• Gli altri giocatori possono potenziare il mostro con carte Potenziamento Mostro.\n\n**Non puoi** vendere oggetti, equipaggiarti o scambiarti cose durante il combattimento.\n\n**Non-Morti**: qualsiasi giocatore può aggiungere un mostro Non-Morto dalla propria mano a un combattimento in cui c'è già un altro Non-Morto — senza usare una carta Mostro Errante.\n\nUn combattimento non può essere abbandonato: o vinci, o fuggi.`,
   },
   {
     id: 'escape',
     icon: '🏃',
     title: 'Fuga',
-    content: `Se non riesci a sconfiggere il mostro, devi tentare la fuga.\n\nLancia **1d6**: con **5 o 6** fuggi senza conseguenze.\n\nCon **1–4** il mostro compie le sue **Cattiverie** (indicate sulla carta). In genere si perde un livello, oggetti o altro.\n\nNessun giocatore viene eliminato dalla partita: si continua sempre, anche senza oggetti e al livello 1.`,
+    content: `Se non riesci a sconfiggere il mostro, devi tentare la fuga.\n\nLancia **1d6**: con **5 o 6** fuggi senza conseguenze.\n\nCon **1–4** il mostro compie le sue **Cattiverie** (indicate sulla carta). In genere si perde un livello, oggetti o altro.\n\nSe fuggi da **più mostri contemporaneamente**, tiri il dado separatamente per ognuno (nell'ordine che scegli tu).\n\nNessun giocatore viene eliminato dalla partita: si continua sempre, anche senza oggetti e al livello 1.`,
   },
   {
     id: 'help',
     icon: '🤝',
     title: 'Aiuto in Combattimento',
-    content: `Puoi chiedere aiuto a **un solo** altro giocatore durante il tuo combattimento. L'alleato deve accettare e la ricompensa (tesori, livelli) va negoziata prima di accettare.\n\nLe forze si sommano. Se vincete, i Tesori si dividono come concordato; i Livelli vanno solo al giocatore attivo (salvo abilità speciali come quella dell'Elfo).\n\nSe anche con l'alleato non si vince, entrambi devono fuggire separatamente.`,
+    content: `Puoi chiedere aiuto a **un solo** altro giocatore durante il tuo combattimento. L'alleato deve accettare e la ricompensa (tesori, livelli) va negoziata prima di accettare — puoi offrire oggetti che porti o parte dei tesori del mostro.\n\nLe forze si sommano. Se vincete, i Tesori si pescano **faccia in su** (visibili a tutti) e si dividono come concordato; i Livelli vanno solo al giocatore attivo (salvo abilità speciali come quella dell'Elfo).\n\nSe anche con l'alleato non si vince, entrambi devono fuggire separatamente.`,
+  },
+  {
+    id: 'curses',
+    icon: '🪄',
+    title: 'Maledizioni',
+    content: `Le Maledizioni sono carte Porta.\n\n**Pescata faccia in su** (Calcia la Porta): si applica immediatamente al giocatore di turno, poi si scarta.\n\n**Pescata faccia in giù** (Saccheggia la Stanza) o ricevuta in altro modo: va **in mano** e può essere giocata su **qualsiasi giocatore in qualsiasi momento** — anche durante il combattimento di un altro.\n\nSe una Maledizione riguarda qualcosa che non possiedi (es. "perdi il tuo elmo" ma non hai un elmo), **ignorala e scartala**.\n\nAlcune Maledizioni hanno effetti persistenti: restano attive finché la condizione non si risolve (o finché non muori, a meno che l'effetto non sia permanente).`,
   },
   {
     id: 'levels',
     icon: '⬆️',
     title: 'Livelli',
-    content: `Il gioco va dal **Livello 1** al **Livello 10**.\n\n**Si sale di livello**:\n• Uccidendo un mostro (di norma +1, alcuni mostri danno +2).\n• Con carte "Sali di un Livello".\n• Con abilità di classe o razza.\n\n**Si scende di livello**:\n• Con maledizioni o Cattiverie dei mostri.\n• Non si può scendere sotto il Livello 1.`,
+    content: `Il gioco va dal **Livello 1** al **Livello 10**.\n\n**Si sale di livello**:\n• Uccidendo un mostro (di norma +1, alcuni mostri danno +2).\n• Con carte "Sali di un Livello".\n• Con abilità di classe o razza.\n• **Vendendo oggetti**: durante il tuo turno (non in combattimento) puoi scartare oggetti per un valore totale di almeno **1.000 monete d'oro** per guadagnare **1 livello**. Non puoi raggiungere il Livello 10 in questo modo.\n\n**Si scende di livello**:\n• Con maledizioni o Cattiverie dei mostri.\n• Non si può scendere sotto il Livello 1.`,
+  },
+  {
+    id: 'death',
+    icon: '💀',
+    title: 'Morte',
+    content: `La morte avviene solo quando le **Cattiverie** di un mostro lo indicano esplicitamente (es. "Sei Morto"). Non ogni sconfitta o fuga porta alla morte.\n\n**Cosa perdi**:\n• Tutti gli **oggetti equipaggiati**.\n• Tutte le **carte in mano**.\n\n**Cosa mantieni**:\n• Il tuo **Livello attuale**.\n• La tua **Classe** e la tua **Razza**.\n• Le **Maledizioni con effetto permanente** (es. Cambio di Sesso, Mani Piccole).\n\n**Saccheggio del Cadavere**: gli altri giocatori, a partire da quello di livello più alto, scelgono a turno **una carta** tra i tuoi oggetti in gioco e le carte in mano. Le carte rimanenti si scartano. Finché sei morto non puoi ricevere carte né livelli.\n\n**Come si riparte**:\nAl tuo prossimo turno peschi **4 carte Porta** e **4 carte Tesoro** e ricominci normalmente.`,
   },
   {
     id: 'items',

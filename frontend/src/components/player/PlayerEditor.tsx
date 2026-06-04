@@ -16,14 +16,14 @@ export function PlayerEditor({ open, onClose, player, gameId, canKick }: Props) 
   const [form, setForm] = useState({ ...player });
   const [saving, setSaving] = useState(false);
   const [confirmKick, setConfirmKick] = useState(false);
-  const { initData } = useAuthStore();
+  const { token } = useAuthStore();
 
   function set(key: keyof Player, value: any) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
   function kickPlayer() {
-    const socket = getSocket(initData);
+    const socket = getSocket(token);
     socket.emit('kick_player', { gameId, playerId: player.id });
     setConfirmKick(false);
     onClose();
@@ -32,7 +32,7 @@ export function PlayerEditor({ open, onClose, player, gameId, canKick }: Props) 
   async function save() {
     setSaving(true);
     try {
-      const socket = getSocket(initData);
+      const socket = getSocket(token);
       socket.emit('update_player', {
         gameId,
         playerId: player.id,
