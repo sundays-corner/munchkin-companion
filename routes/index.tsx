@@ -3,15 +3,13 @@ import { TbCards } from "@preact-icons/tb";
 import { Head } from "fresh/runtime";
 import { define } from "../utils.ts";
 
-export default define.page(function Home(ctx) {
-  console.log("Session " + ctx.state.session);
-
+export default define.page(function Home() {
   return (
     <div class="mx-auto min-h-screen flex flex-col items-center">
       <Head><title>Munchkin Companion</title></Head>
       <div class=" p-4 w-screen mx-auto flex flex-1 flex-col items-center justify-center">
-        <TbCards className="w-20 h-20" /><h1 class="text-4xl text-center font-bold">Munchkin<br />Companion</h1>
-        <SectionManager />
+        <TbCards class="w-20 h-20" /><h1 class="text-4xl text-center font-bold">Munchkin<br />Companion</h1>
+        <SectionManager />      
       </div>
       <footer className="footer sm:footer-horizontal footer-center bg-base-300 text-base-content p-4">
         <aside><p>Munchkin Companion · Steve Jackson Games fan app</p></aside>

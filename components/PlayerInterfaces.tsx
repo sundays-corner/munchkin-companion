@@ -1,4 +1,11 @@
-import { Signal, useSignal } from "@preact/signals";
+import {
+  createModel,
+  Model,
+  useComputed,
+  useSignal,
+} from "@preact/signals";
+import { TbGenderFemale, TbGenderMale, TbUser } from "@preact-icons/tb";
+import { PlayerJoin } from "@/backend/interfaces.ts";
 
 const AVATAR_SEEDS = [
   "warrior",
@@ -15,13 +22,11 @@ const AVATAR_SEEDS = [
   "shaman",
 ];
 
-export function avatarUrl(seed: string) {
+function avatarUrl(seed: string) {
   return `https://api.dicebear.com/7.x/adventurer/svg?seed=${seed}`;
 }
 
-export function AvatarPicker(
-  props: { user: Signal<{ name: string; sex: string; imgurl: string }> },
-) {
+export function AvatarPicker( { onSelect }: { onSelect: (a: string) => void }) {
   const selected_seed = useSignal("");
   return (
     <div class="grid grid-cols-4 gap-3 p-2">
@@ -32,7 +37,7 @@ export function AvatarPicker(
             className="avatar"
             key={seed}
             onClick={() => {
-              props.user.value = { ...props.user.value, "imgurl": url };
+              onSelect(url);
               selected_seed.value = seed;
             }}
           >
@@ -50,8 +55,51 @@ export function AvatarPicker(
   );
 }
 
-export function JoinPlayerForm(
-  props : {}
-) {
-  return (<></>)
+export const PlayerJoinModel = createModel((init : PlayerJoin) => {
+  const playerJoin = useSignal<PlayerJoin>(init);
+  const isValid = useComputed(() => playerJoin.value.name != "" && playerJoin.value.imgurl != "");
+
+  return {
+    playerJoin,
+    isValid,
+    setName(name: string) {
+      playerJoin.value = { ...playerJoin.value, name: name };
+    },
+    setSex(sex: "M" | "F") {
+      playerJoin.value = { ...playerJoin.value, sex: sex };
+    },
+    setImage(img: string) {
+      playerJoin.value = { ...playerJoin.value, imgurl: img };
+    },
+  };
+});
+export function JoinPlayerForm({ player }: { player: Model<any> }) {
+  return (
+    <>
+      <label className="input">
+        <TbUser />
+        <input
+          type="text"
+          required
+          placeholder="Es. Barbara la Barbara"
+          maxLength={30}
+          onInput={(e) => {
+            player.setName((e.currentTarget as HTMLInputElement).value);
+          }}
+        />
+        <label className="toggle text-base-content w-10 h-auto">
+          <input
+            type="checkbox"
+            onInput={(_e) => {
+              const value = player.playerJoin.sex == "M" ? "F" : "M";
+              player.setSex(value);
+            }}
+          />
+          <TbGenderMale aria-label="enabled" />
+          <TbGenderFemale aria-label="disabled" />
+        </label>
+      </label>
+      <AvatarPicker onSelect={player.setImage} />
+    </>
+  );
 }

@@ -40,3 +40,17 @@ export function QRCode(props : {code: string, size : string}) {
 	</div>
 	</div>
 }
+
+export function Dice() {
+	const diceRoll = useSignal("-");
+
+	const rand = () => { 
+		const val = Math.floor(Math.random() * 6) + 1;
+		diceRoll.value = val.toString(); 
+	}
+
+	return (<div  className="flex flex-col items-center justify-center py-2 px-8 gap-4" >
+		<p className="text-5xl">{diceRoll.value}</p>
+		<button type="button" className="btn" onClick={rand}>Lancia</button>
+	</div>)
+}

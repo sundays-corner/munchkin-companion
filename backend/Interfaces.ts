@@ -13,7 +13,7 @@ interface Player {
 };
 
 interface Game {
-  _id: ObjectId;
+  _id?: ObjectId;
   code: string;
   host_only: boolean;
   host_session_id : string;
@@ -21,4 +21,11 @@ interface Game {
   players: Player[];
 };
 
-export type { Game, Player }
+
+interface PlayerJoin { //minimum parameter for joining in a game
+  name : string | null;
+  sex : "M" | "F";
+  imgurl : string | null;
+};
+
+export type { Game, Player, PlayerJoin }
