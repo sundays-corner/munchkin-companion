@@ -155,11 +155,8 @@ const RulesSection = () => {
           <details
             key={rule.id}
             className="collapse collapse-arrow bg-base-100 border border-base-300 mt-4"
-            name={rule.id}
-          >
-            <summary className="collapse-title font-semibold">
-              {rule.icon} {rule.title}
-            </summary>
+            name={rule.id} >
+            <summary className="collapse-title font-semibold">{rule.icon} {rule.title}</summary>
             <div className="collapse-content text-sm">
               <div dangerouslySetInnerHTML={{ __html: rule.content }}></div>
             </div>

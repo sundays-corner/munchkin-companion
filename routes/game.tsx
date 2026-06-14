@@ -2,12 +2,16 @@ import { searchGameByCode } from "@/backend/api_functions.ts";
 import GameSection from "@/islands/GameSection.tsx";
 import { Head, HttpError } from "fresh/runtime";
 import { Game } from "@/backend/interfaces.ts";
+import { ErrorStatus } from "@std/http/status";
 import { define, State } from "@/utils.ts";
 import { Context } from "fresh";
 
 export default define.page(async function Home(ctx : Context<State>) {
   const res = await searchGameByCode(ctx);
-  if (!res.ok) { return (<></>); } //TODO: Decidere che fare
+  if (!res.ok) { 
+    const responsejson = await res.json();
+    throw new HttpError(res.status as ErrorStatus, responsejson.error);
+  }
 
   const responsejson = await res.json();
   if (!responsejson.alreadylogged) throw new HttpError(403, "not able to access");

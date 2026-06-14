@@ -56,8 +56,8 @@ const CreateSection = () => {
       <div className="flex flex-col items-center gap-3" >
         {current_tab.value === "player" && <JoinPlayerForm player={player} />}
         {current_tab.value === "host" && <div role="alert" className="alert">
-            <TbInfoCircle class="h-8/10 w-auto" />
-            <span> Il tuo dispositivo fungerà da <b>schermo condiviso</b>.<br />Potrai vedere e modificare tutti i giocatori.</span>
+            <TbInfoCircle class="h-6/10 w-auto" />
+            <p>Il tuo dispositivo fungerà da <b>schermo condiviso</b>.Potrai vedere e modificare tutti i giocatori.</p>
           </div>}
         <button
           type="submit"
@@ -86,7 +86,7 @@ const JoinSession = (props: {code: string | null }) => {
         }
       )
       if (response.ok) {
-        const game = await response.json()
+        const game = await response.json();
         globalThis.location.href = `/game?code=${game.code}`;
       }
     }
@@ -95,7 +95,8 @@ const JoinSession = (props: {code: string | null }) => {
       const response = await fetch(`/api/games?${param}`);
       if (response.ok) {
         const game = await response.json();
-        if (game.alreadylogged == false) { isNew.value = true};
+        if (game.alreadylogged == false) { isNew.value = true; }
+        else { globalThis.location.href = `/game?code=${game.code}`; }
       }
     }
   };
@@ -106,13 +107,13 @@ const JoinSession = (props: {code: string | null }) => {
       <input type="text"
         value={code}
         hidden={isNew}
-        className="input"
+        className="input text-center"
         placeholder="Es. AB3X7Z"
         maxLength={6}
         disabled={isNew}
         autoFocus
-        onInput={(e) => { code.value = (e.currentTarget as HTMLInputElement).value }}
-        />
+        onInput={(e) => { code.value = (e.currentTarget as HTMLInputElement).value.toUpperCase(); }}
+      />
     </fieldset>
     {isNew.value && <JoinPlayerForm player={player}/>}
     {code.value.length === 6 && 
@@ -126,12 +127,12 @@ const Subsection = ({mode, children} : { mode : Signal<string>; children : Compo
   return (
     <>
     <button
-        type="button"
-        className="btn absolute top-4 left-4"
-        onClick={() => mode.value = "home"}>
-        <TbArrowBackUp />Indietro
-      </button>
-      {children}
+      type="button"
+      className="btn absolute top-4 left-4"
+      onClick={() => mode.value = "home"}>
+      <TbArrowBackUp />Indietro
+    </button>
+    {children}
     </>
   )
 }

@@ -18,9 +18,10 @@ export const searchGameByCode = async (ctx : Context<State>) => {
 	const game = await games.findOne({ code: code });
 	if (game == null ) { return Response.json({ error: `Game with code ${code} not found!` }, { status: 404 }); }
 	const player = game.players.find((p : Player) => {if (p.usersessionid == ctx.state.session ) return p});
+	const alreadylogged = player != undefined || game.host_session_id == ctx.state.session;
 	
 	//write response
-	return Response.json({code: code, alreadylogged: player != undefined});
+	return Response.json({code: code, alreadylogged: alreadylogged});
 }
 
 const createGame = async (ctx: Context<State>) => {
@@ -73,7 +74,6 @@ const deleteGame = async (ctx: Context<State>) => {
 	return Response.json({message : "delete successfully"}, {status: 201});
 }
 
-//TODO: check why did not add the player
 const AddPlayer = async (ctx: Context<State>) => {
 	const body = await ctx.req.json();
 	if (body == null) { return Response.json({ error: "Missing request body" }, { status: 400 }); }
@@ -99,9 +99,8 @@ const AddPlayer = async (ctx: Context<State>) => {
 		equipaggiamento: 0,
 		updated_at: new Date()
 	};
-	const upsertreq = await games.updateOne({ code: ctx.params.id}, { $set : {players : [... game.players, addplayer]} });
-	console.log(upsertreq);
-	if (upsertreq.upsertedCount == 0) { return Response.json({ error: "Impossible to add player to the game" }, { status: 500 }); }
+	const upsertreq = await games.updateOne({ code: code }, { $set : {players : [... game.players, addplayer]} });
+	if (upsertreq.modifiedCount == 0) { return Response.json({ error: "Impossible to add player to the game" }, { status: 500 }); }
 
 	return Response.json({code : code}, { status: 201});
 }
