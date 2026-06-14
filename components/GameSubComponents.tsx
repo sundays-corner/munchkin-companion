@@ -1,12 +1,12 @@
+import { Signal, useSignal, createModel, useComputed, Model } from "@preact/signals";
+import { TbMinus, TbPlus, TbTrash } from "@preact-icons/tb";
 import { Player } from "@/backend/interfaces.ts";
 import { qrcode } from "@libs/qrcode";
-import { TbTrash } from "@preact-icons/tb";
-import { useSignal } from "@preact/signals";
 
 export function Classifica(props: {players : Player[]}) {
 	return <div className="flex flex-col">
 		classifica
-		{props.players.forEach((player) => {
+		{props.players.map((player) => {
 			return player.name;
 		})}
 	</div>
@@ -22,7 +22,7 @@ export function AbsoluteSection(props : any) {
 	</div>
 }
 
-export function QRCode(props : {code: string, size : string}) {
+export function QRCode(props : {code: string, size : string, canDelete: boolean }) {
 	const copied = useSignal(false);
 
   function copy() {
@@ -34,9 +34,9 @@ export function QRCode(props : {code: string, size : string}) {
 
 	return <div  className="flex flex-col items-center justify-center gap-4" >
 	<div style={{}} dangerouslySetInnerHTML={{__html : qrcode(`http://127.0.0.1:5173/?code=${props.code}`, { output: "svg",  border: 0, light: "#fff7ed", dark: "#7c2808"}).replace("<svg",'<svg width="'+props.size+'" height="'+props.size+'"')}}></div>
-	<div className="flex gap-4 items-center justify-between w-full">
+	<div className={(props.canDelete ? "justify-between" : "justify-center") + " flex gap-4 items-center w-full"}>
 		{copied.value ? <p className="text-sm">Copiato</p> : <p className="font-semibold text-2xl text-center" onClick={copy}>{props.code}</p>}
-		<button type="button" className="btn btn-active btn-error"><TbTrash style={{color: "#fff7ed"}} className="w-6 h-6" /></button>
+		{props.canDelete && <button type="button" className="btn btn-active btn-error"><TbTrash class="w-6 h-6 text-[#fff7ed]" /></button>}
 	</div>
 	</div>
 }
@@ -53,4 +53,32 @@ export function Dice() {
 		<p className="text-5xl">{diceRoll.value}</p>
 		<button type="button" className="btn" onClick={rand}>Lancia</button>
 	</div>)
+}
+
+
+export const BattleModel = createModel((init : {level : number, oggetti: number, modificatore: number}) => {
+	const battler = useSignal(init);
+	const totalpower = useComputed(() => battler.value.level + battler.value.modificatore + battler.value.oggetti);
+	
+	return {
+		battler,
+		totalpower,
+		increase(attribute : "level" | "oggetti" | "modificatore") {
+			battler.value = { ...battler.value, [attribute]: battler.value[attribute] + 1 };
+		},
+		decrease(attribute : "level" | "oggetti" | "modificatore") {
+			battler.value = { ...battler.value, [attribute]: battler.value[attribute] - 1 };
+		}
+	};
+});
+export function ParameterEditor( {name, model, parameter} : {name: string, model: Model<any>, parameter: "level" | "oggetti" | "modificatore"} ) {
+	return (
+	<div className="row-span-4">
+		<p className="text-center">{name}</p>
+		<p className="text-3xl font-extrabold text-center">{model.battler.value[parameter]}</p>
+		<div className="join pt-3 flex justify-center">
+			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => {model.decrease(parameter)}}><TbMinus /></button>
+			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => {model.increase(parameter)}}><TbPlus/></button>
+		</div>
+	</div>);
 }

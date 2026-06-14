@@ -21,11 +21,17 @@ interface Game {
   players: Player[];
 };
 
-
 interface PlayerJoin { //minimum parameter for joining in a game
   name : string | null;
   sex : "M" | "F";
   imgurl : string | null;
 };
 
-export type { Game, Player, PlayerJoin }
+interface Rule {
+	id: string,
+	icon : string,
+	title : string,
+	content : string
+}
+
+export type { Game, Player, PlayerJoin, Rule }
