@@ -20,8 +20,8 @@ export const searchGameByCode = async (ctx : Context<State>) => {
 	const player = game.players.find((p : Player) => {if (p.usersessionid == ctx.state.session ) return p});
 	const alreadylogged = player != undefined || game.host_session_id == ctx.state.session;
 	
-	//write response
-	return Response.json({code: code, alreadylogged: alreadylogged});
+	//write response: full game is returned only if you are inside it
+	return Response.json({code: code, alreadylogged: alreadylogged, game: alreadylogged ? game : null});
 }
 
 const createGame = async (ctx: Context<State>) => {
