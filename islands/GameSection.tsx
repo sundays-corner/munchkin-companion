@@ -120,13 +120,6 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
           <button
             type="button"
             className="btn btn-link"
-            aria-label="Lancia dado"
-            onClick={() => { showDice.value = true; }}>
-            <TbDice class="h-6 w-auto text-[#7c2808]" />
-          </button>
-          <button
-            type="button"
-            className="btn btn-link"
             aria-label="Mostra QR"
             onClick={() => { showQR.value = true; }}>
             <TbQrcode class="h-6 w-auto text-[#7c2808]" />
@@ -134,6 +127,14 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
         </div>
       </div>
       
+      <button
+        type="button"
+        aria-label="Lancia dado"
+        className="btn btn-circle btn-lg btn-neutral shadow-lg fixed bottom-24 right-4 z-30"
+        onClick={() => { showDice.value = true; }}>
+        <TbDice class="h-7 w-7" />
+      </button>
+
       <main className="flex-1 overflow-y-auto relative">
         {active_dock.value === TABS[0].id  && <DashboardSection game={gameSig.value} onlyhost={onlyhost} player={playerM}/>}
         {active_dock.value === TABS[1].id  && <CombatSection playerM={playerM}/>}
