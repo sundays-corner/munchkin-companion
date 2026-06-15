@@ -1,4 +1,5 @@
 import { searchGameByCode } from "@/backend/api_functions.ts";
+import { getLanIp } from "@/backend/utils.ts";
 import GameSection from "@/islands/GameSection.tsx";
 import { Head, HttpError } from "fresh/runtime";
 import { ErrorStatus } from "@std/http/status";
@@ -26,7 +27,7 @@ export default define.page(async function Home(ctx : Context<State>) {
   return (
     <div class="mx-auto min-h-screen flex flex-col items-center">
       <Head><title>Game Dashboard</title></Head>
-      <GameSection game={responsejson.game} player={player} ishost={responsejson.game.host_session_id == ctx.state.session}/>
+      <GameSection game={responsejson.game} player={player} ishost={responsejson.game.host_session_id == ctx.state.session} lanip={getLanIp()}/>
     </div>
   );
 });

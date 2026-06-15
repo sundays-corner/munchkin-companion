@@ -75,31 +75,48 @@ const CreateSection = () => {
 const JoinSession = (props: {code: string | null }) => {
   const code = useSignal(props.code ?? "");
   const isNew = useSignal(false);
+  const checking = useSignal(false);
   const player = new PlayerJoinModel({ name: "", sex: "M", imgurl: "" });
 
-  const handleJoin = async () => {
-    if(isNew.value) {
-      const response = await fetch(`/api/addplayer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({player : player.playerJoin.value, code: code.value})
-        }
-      )
-      if (response.ok) {
-        const game = await response.json();
-        globalThis.location.href = `/game?code=${game.code}`;
-      }
-    }
-    else {
-      const param = new URLSearchParams({ code: code.value });
-      const response = await fetch(`/api/games?${param}`);
-      if (response.ok) {
-        const game = await response.json();
-        if (game.alreadylogged == false) { isNew.value = true; }
-        else { globalThis.location.href = `/game?code=${game.code}`; }
-      }
+  // Check the game: if this device is already in it, enter the room directly;
+  // otherwise reveal the player form so a new member can join.
+  const enterRoom = async () => {
+    const param = new URLSearchParams({ code: code.value });
+    const response = await fetch(`/api/games?${param}`);
+    if (!response.ok) return;
+    const game = await response.json();
+    if (game.alreadylogged) { globalThis.location.href = `/game?code=${game.code}`; }
+    else { isNew.value = true; }
+  };
+
+  const addPlayer = async () => {
+    const response = await fetch(`/api/addplayer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({player : player.playerJoin.value, code: code.value})
+    });
+    if (response.ok) {
+      const game = await response.json();
+      globalThis.location.href = `/game?code=${game.code}`;
     }
   };
+
+  const handleJoin = async () => {
+    if (isNew.value) await addPlayer();
+    else await enterRoom();
+  };
+
+  // Arrived via QR / shared link: skip the code-entry step automatically.
+  useEffect(() => {
+    if (props.code && props.code.length === 6) {
+      checking.value = true;
+      enterRoom().finally(() => { checking.value = false; });
+    }
+  }, []);
+
+  if (checking.value) {
+    return <span className="loading loading-spinner loading-lg"></span>;
+  }
 
   return (<>
     <fieldset className="fieldset">
@@ -158,13 +175,13 @@ const HomeSection = ({ mode }: { mode: Signal<string> }) => {
 
 export default function SectionManager() {
   const mode = useSignal("home");
-  let code = null;
+  const code = useSignal<string | null>(null);
 
   useEffect(() => {
     if (globalThis?.location?.search) {
       const params = new URLSearchParams(globalThis.location.search);
-      code = params.get("code");
-      if (code != null) mode.value = "join";
+      const c = params.get("code");
+      if (c != null) { code.value = c; mode.value = "join"; }
     }
   }, []); //load only on first render
 
@@ -172,7 +189,7 @@ export default function SectionManager() {
     <div className="space-y-3 mt-5 flex items-center flex-col w-full">
       {mode.value === "home"   && <HomeSection mode={mode}/>}
       {mode.value === "create" && <Subsection mode={mode}><CreateSection/></Subsection>}
-      {mode.value === "join"   && <Subsection mode={mode}><JoinSession code={code}/></Subsection>}
+      {mode.value === "join"   && <Subsection mode={mode}><JoinSession code={code.value}/></Subsection>}
     </div>
   );
 };

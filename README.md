@@ -1,136 +1,73 @@
 # Munchkin Companion
 
-A real-time web app for managing Munchkin card game sessions on a local network. Players join via QR code or a 6-character code; a monitor device tracks everyone's stats in real time.
+A real-time web app for running Munchkin card-game sessions on a local network.
+Players join via QR code or a 6-character code; a host/monitor device tracks
+everyone's stats.
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite + Tailwind 3 |
-| Backend | NestJS 10 + TypeORM + PostgreSQL 16 |
-| Realtime | Socket.io 4 |
-| State | Zustand 4 |
+| Framework | [Deno Fresh](https://fresh.deno.dev) 2 (islands) |
+| UI | Preact + `@preact/signals` |
+| Styling | Tailwind CSS 4 + daisyUI 5 |
+| Build/dev | Vite |
+| Database | MongoDB (via the Deno `mongo` driver) |
 
----
+## Prerequisites
+
+- [Deno](https://docs.deno.com) **≥ 2.1** (the lockfile is v5)
+- [Docker](https://docs.docker.com/get-docker/) with Compose — used to run MongoDB
 
 ## Quick start
 
-### Prerequisites
-- [Docker](https://docs.docker.com/get-docker/) with Docker Compose
-
-### 1. Clone and run setup
-
 ```bash
-git clone <repo-url>
-cd Munchkin
-bash install.sh
+./start.sh
 ```
 
-`install.sh` detects your local IP and generates all required config files. On Windows, run it inside Git Bash or WSL.
+This starts MongoDB (via `docker compose`), waits until it's ready, then launches
+the app with `deno task dev`. Press `Ctrl+C` to stop everything (MongoDB included).
 
-### 2. Start
+Open the **Network URL** that the dev server prints (e.g. `http://192.168.0.124:5173`)
+— not `localhost` — so that other devices on the same Wi-Fi can reach the app and
+the QR code resolves to your machine's LAN IP.
 
-```bash
-docker compose up
-```
-
-First run builds images and installs dependencies (~2 min). Subsequent starts are instant.
-
-Open `http://localhost:5173` on the host device. Other players scan the QR code in the monitor dashboard or open `http://<HOST_IP>:5173`.
-
-### 3. Stop and clean up
+### Manual
 
 ```bash
-docker compose down        # stops containers, keeps game data
-docker compose down -v     # stops containers and deletes all game data
+docker compose up -d     # MongoDB on 127.0.0.1:27017
+deno task dev            # app on :5173 (binds to the LAN via --host)
 ```
-
----
-
-## Manual setup (without Docker)
-
-### Prerequisites
-- Node.js 18+
-- PostgreSQL 16
-
-### 1. Install and configure
-
-```bash
-bash install.sh
-cd backend && npm install && cd ..
-cd frontend && npm install
-```
-
-### 2. Create the database
-
-```bash
-psql -U postgres -c "CREATE USER munchkin WITH PASSWORD 'munchkin_secret';"
-psql -U postgres -c "CREATE DATABASE munchkin OWNER munchkin;"
-```
-
-### 3. Start
-
-```bash
-# Terminal 1
-cd backend && npm run start:dev
-
-# Terminal 2
-cd frontend && npm run dev -- --host
-```
-
----
 
 ## How it works
 
-### Creating a game
+### Create a game
+- **Giocatore** — create a game and join as a player.
+- **Host** — create a monitor-only game (no player profile); see and edit everyone's stats.
 
-| Mode | Description |
-|---|---|
-| **Partecipo** | Creates a game and joins as a player |
-| **Solo Host** | Creates a game as monitor-only — no player profile, can view and edit all players' stats |
+### Join a game
+Scan the host's QR code or enter the 6-character code. Scanning takes a new device
+straight to the join form for that room (or directly into the room if that device
+already joined). Identity is tied to a session cookie per device.
 
-### Joining a game
-
-Players scan the QR code shown in the monitor's dashboard, or enter the 6-character code manually at `http://<HOST_IP>:5173`.
-
-### Player identity
-
-Each device generates a persistent random ID stored in `localStorage`. Reloading keeps the same identity. To simulate a different player on the same device, use a private/incognito window.
-
----
+### During the game
+- Players edit their own level, equipment, and sex; changes are saved to the server.
+- The host's dashboard polls every few seconds and shows the live roster.
+- Combat tab compares player power vs. a monster; Rules tab lists the base-game rules.
+- The host can end the game from the QR panel (trash button).
 
 ## Project structure
 
 ```
-Munchkin/
-├── docker-compose.yml
-├── install.sh              ← run this first
-├── .env.example            ← reference; install.sh generates .env
-├── backend/
-│   └── src/
-│       ├── auth/           # Token-based identity
-│       ├── entities/       # TypeORM: Game, Player, DiceRoll, GameEvent
-│       ├── games/          # REST: create, join, peek, delete
-│       ├── players/        # REST: update player stats
-│       ├── dice/           # Dice roll logic
-│       ├── events/         # Game event log
-│       └── gateway/        # Socket.io realtime sync
-└── frontend/
-    └── src/
-        ├── components/     # UI: dashboard, combat, dice, rules, player editor
-        ├── hooks/          # useAuth, useSocket
-        ├── pages/          # HomePage, GamePage
-        ├── services/       # axios (api.ts), socket.io (socket.ts)
-        └── store/          # Zustand: authStore, gameStore, uiStore
+main.ts                  # Fresh app, middleware (session cookie, Mongo), /ws stub
+utils.ts                 # shared State (session, db)
+routes/                  # index (home) and game pages
+islands/                 # HomeSections, GameSection (client-interactive)
+components/              # PlayerInterfaces, GameSubComponents (QR, combat, roster)
+backend/                 # api_functions (REST), utils (LAN IP, code gen), interfaces
+static/rule.json         # rules reference
+docker-compose.yml       # MongoDB service
+start.sh                 # one-command dev launcher
 ```
 
-## Features
-
-- Real-time player stats sync across all devices
-- Level, class, race, equipment/temp/special bonuses per player
-- Combat tracker — select which players fight, compare group power vs. monster
-- Dice roller (D6, 2D6, 3D6) with shared roll history
-- Event log
-- Official Munchkin base game rules reference
-- Host can kick players, edit any player's stats, and delete the game
-- QR code for instant joining (monitor view)
+> Steve Jackson Games fan app. Not affiliated with or endorsed by Steve Jackson Games.

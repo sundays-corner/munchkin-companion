@@ -6,6 +6,7 @@ import {
   TbSwords,
 } from "@preact-icons/tb";
 import { useSignal, useComputed, Model } from "@preact/signals";
+import { useEffect } from "preact/hooks";
 import raw_rules from "../static/rule.json" with { type: "json" };
 import { Game, Player, Rule } from "@/backend/interfaces.ts";
 import { AbsoluteSection, BattleModel, Classifica, ParameterEditor, QRCode } from "@/components/GameSubComponents.tsx";
@@ -15,7 +16,7 @@ const DashboardSection = ({ game, onlyhost, player }: { game: Game; onlyhost: bo
 
   return (<div className="w-full h-full  flex flex-col items-center p-4 gap-4">
     {onlyhost && <Classifica players={game.players}/>}
-    {!onlyhost && player != undefined && <PlayerEditor playerM={player}/>}
+    {!onlyhost && player != undefined && <PlayerEditor playerM={player} code={game.code}/>}
   </div>)
 };
 
@@ -78,16 +79,29 @@ const TABS = [
   { id: "combat", label: "Mostro", icon: <TbSkull /> },
   { id: "rules", label: "Regole", icon: <TbMoodPuzzled /> },
 ] as const;
-export default function GameSection({ game, player, ishost }: { game: Game, player: Player | undefined, ishost: boolean }) {
+export default function GameSection({ game, player, ishost, lanip }: { game: Game, player: Player | undefined, ishost: boolean, lanip: string | null }) {
   const active_dock = useSignal<string>(TABS[0].id);
   const showQR = useSignal(false);
+  const gameSig = useSignal<Game>(game);
   let playerM = undefined;
   if ( player != undefined) { playerM = new PlayerModel(player); }
   const onlyhost = ishost && game.host_only;
-  
+
+  // Poll the game so the host sees players as they join (no realtime socket yet).
+  useEffect(() => {
+    const param = new URLSearchParams({ code: game.code });
+    const id = setInterval(async () => {
+      const res = await fetch(`/api/games?${param}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.game) gameSig.value = data.game;
+    }, 3000);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <div className="flex flex-col h-screen w-full">
-      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200"/></AbsoluteSection>)}
+      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip}/></AbsoluteSection>)}
       
       <div className="navbar bg-base-300 shadow-sm">
         <div className="navbar-start">
@@ -110,7 +124,7 @@ export default function GameSection({ game, player, ishost }: { game: Game, play
       </div>
       
       <main className="flex-1 overflow-y-auto relative">
-        {active_dock.value === TABS[0].id  && <DashboardSection game={game} onlyhost={onlyhost} player={playerM}/>}
+        {active_dock.value === TABS[0].id  && <DashboardSection game={gameSig.value} onlyhost={onlyhost} player={playerM}/>}
         {active_dock.value === TABS[1].id  && <CombatSection playerM={playerM}/>}
         {active_dock.value === TABS[2].id  && <RulesSection/> }
       </main>

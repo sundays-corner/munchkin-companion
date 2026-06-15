@@ -105,9 +105,45 @@ const AddPlayer = async (ctx: Context<State>) => {
 	return Response.json({code : code}, { status: 201});
 }
 
-//TODO:implement
-const updatePlayer = (_ctx: Context<State>) => {
-	return new Response();
+const updatePlayer = async (ctx: Context<State>) => {
+	const body = await ctx.req.json();
+	if (body == null || body.code == null || body.player == null) {
+		return Response.json({ error: "Missing code or player in body" }, { status: 400 });
+	}
+
+	const games = ctx.state.db.collection<Game>("games");
+	const game = await games.findOne({ code: body.code });
+	if (game == undefined) { return Response.json({ error: "Game not found" }, { status: 404 }); }
+
+	// You may edit your own player, or anyone's if you are the host.
+	const targetSession = body.player.usersessionid ?? ctx.state.session;
+	const isHost = game.host_session_id == ctx.state.session;
+	if (targetSession != ctx.state.session && !isHost) {
+		return Response.json({ error: "Not allowed to edit this player" }, { status: 403 });
+	}
+
+	const exists = game.players.some((p: Player) => p.usersessionid == targetSession);
+	if (!exists) { return Response.json({ error: "Player not found in game" }, { status: 404 }); }
+
+	const players = game.players.map((p: Player) =>
+		p.usersessionid == targetSession
+			? {
+				...p,
+				sex: body.player.sex,
+				avatar_url: body.player.avatar_url,
+				level: body.player.level,
+				classes: body.player.classes,
+				races: body.player.races,
+				equipaggiamento: body.player.equipaggiamento,
+				updated_at: new Date(),
+			}
+			: p
+	);
+
+	const res = await games.updateOne({ code: body.code }, { $set: { players } });
+	if (res.matchedCount == 0) { return Response.json({ error: "Impossible to update player" }, { status: 500 }); }
+
+	return Response.json({ code: body.code });
 }
 
 export const pushEndpoints = (app : App<State>) => {

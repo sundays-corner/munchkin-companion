@@ -133,14 +133,27 @@ export const PlayerModel = createModel((init : Player) => {
     cancelChanges() {
       player.value = preplayer.value;
     },
-    sendChanges() {
-      //send logic to server;
-      player.value.updated_at = new Date();
-      preplayer.value = player.value;
+    async sendChanges(code: string) {
+      const res = await fetch("/api/updateplayer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, player: player.value }),
+      });
+      if (!res.ok) return false;
+      preplayer.value = player.value; // mark current state as saved
+      return true;
     }
   };
 });
-export function PlayerEditor({playerM} : {playerM : Model<any>}) {
+export function PlayerEditor({playerM, code} : {playerM : Model<any>, code: string}) {
+  const saving = useSignal(false);
+
+  const save = async () => {
+    saving.value = true;
+    await playerM.sendChanges(code);
+    saving.value = false;
+  };
+
 	return (<>
     <h1 className="text-2xl font-semibold text-center">{playerM.player.value.name}</h1>
     <div className="stats stats-horizontal shadow">
@@ -156,17 +169,26 @@ export function PlayerEditor({playerM} : {playerM : Model<any>}) {
         </div>
       </div>
      </div>
-    
+
     Sesso:
     <label className="swap swap-flip text-4xl">
-      <input type="checkbox" />
+      <input
+        type="checkbox"
+        checked={playerM.player.value.sex === "M"}
+        onInput={(e) => playerM.setSex((e.currentTarget as HTMLInputElement).checked ? "M" : "F")}
+      />
       <div className="swap-on"><TbGenderMale/></div>
       <div className="swap-off"><TbGenderFemale/></div>
     </label>
 
     Livello:
     <div className="w-full max-w-xs">
-      <input type="range" min={0} max="9" value={playerM.player.value.level} className="range range-sm" step="1" />
+      <input
+        type="range" min={1} max="10" step="1"
+        value={playerM.player.value.level}
+        className="range range-sm"
+        onInput={(e) => playerM.changeLevel(parseInt((e.currentTarget as HTMLInputElement).value, 10))}
+      />
       <div className="flex justify-between px-2.5 mt-2 text-xs">
         <span>|</span>
         <span>|</span>
@@ -198,14 +220,14 @@ export function PlayerEditor({playerM} : {playerM : Model<any>}) {
 		<p className="text-center">Equipaggiamento:</p>
 		<p className="text-3xl font-extrabold text-center">{playerM.player.value.equipaggiamento}</p>
 		<div className="join pt-3 flex justify-center">
-			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => {}}><TbMinus /></button>
-			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => {}}><TbPlus/></button>
+			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(Math.max(0, playerM.player.value.equipaggiamento - 1))}><TbMinus /></button>
+			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(playerM.player.value.equipaggiamento + 1)}><TbPlus/></button>
 		</div>
 	</div>
   <div className="grow"></div>
   <div className="space-x-4">
-    <button type="button" className="btn join-item" onClick={() => {}}>Cancella</button>
-    <button type="button" className="btn btn-neutral join-item" onClick={() => {}} disabled={playerM.ischanged.value}>Salva</button>
+    <button type="button" className="btn join-item" onClick={() => playerM.cancelChanges()} disabled={!playerM.ischanged.value || saving.value}>Cancella</button>
+    <button type="button" className="btn btn-neutral join-item" onClick={save} disabled={!playerM.ischanged.value || saving.value}>{saving.value ? "Salvataggio..." : "Salva"}</button>
   </div>
 
   </>)

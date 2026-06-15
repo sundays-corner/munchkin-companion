@@ -4,11 +4,20 @@ import { Player } from "@/backend/interfaces.ts";
 import { qrcode } from "@libs/qrcode";
 
 export function Classifica(props: {players : Player[]}) {
-	return <div className="flex flex-col">
-		classifica
-		{props.players.map((player) => {
-			return player.name;
-		})}
+	const ranked = [...props.players].sort((a, b) => b.level - a.level);
+	return <div className="flex flex-col gap-2 w-full max-w-md">
+		<h2 className="text-2xl font-semibold text-center">Giocatori ({ranked.length})</h2>
+		{ranked.length === 0 && <p className="text-center opacity-60">Nessun giocatore connesso</p>}
+		{ranked.map((player) => (
+			<div key={player.usersessionid} className="flex items-center gap-3 bg-base-200 rounded-box p-2">
+				<div className="avatar">
+					<div className="w-10 rounded-full"><img src={player.avatar_url} /></div>
+				</div>
+				<span className="font-semibold grow">{player.name}</span>
+				<span className="text-sm opacity-70">Pot. {player.level + player.equipaggiamento}</span>
+				<span className="badge badge-neutral">Liv. {player.level}</span>
+			</div>
+		))}
 	</div>
 }
 
@@ -22,7 +31,7 @@ export function AbsoluteSection(props : any) {
 	</div>
 }
 
-export function QRCode(props : {code: string, size : string, canDelete: boolean }) {
+export function QRCode(props : {code: string, size : string, canDelete: boolean, lanip?: string | null }) {
 	const copied = useSignal(false);
 
   function copy() {
@@ -32,11 +41,26 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean 
 		});
 	}
 
+  // Point other devices at the host's LAN IP (detected server-side), keeping the
+  // current protocol/port. Falls back to whatever the page was opened with.
+  const loc = typeof globalThis !== "undefined" ? globalThis.location : undefined;
+  const proto = loc?.protocol ?? "http:";
+  const port = loc?.port ? `:${loc.port}` : "";
+  const host = props.lanip ?? loc?.hostname ?? "localhost";
+  const origin = `${proto}//${host}${port}`;
+
+  async function endGame() {
+    if (!confirm("Terminare la partita per tutti i giocatori?")) return;
+    const param = new URLSearchParams({ code: props.code });
+    const response = await fetch(`/api/games?${param}`, { method: "DELETE" });
+    if (response.ok) { globalThis.location.href = "/"; }
+  }
+
 	return <div  className="flex flex-col items-center justify-center gap-4" >
-	<div style={{}} dangerouslySetInnerHTML={{__html : qrcode(`http://127.0.0.1:5173/?code=${props.code}`, { output: "svg",  border: 0, light: "#fff7ed", dark: "#7c2808"}).replace("<svg",'<svg width="'+props.size+'" height="'+props.size+'"')}}></div>
+	<div style={{}} dangerouslySetInnerHTML={{__html : qrcode(`${origin}/?code=${props.code}`, { output: "svg",  border: 0, light: "#fff7ed", dark: "#7c2808"}).replace("<svg",'<svg width="'+props.size+'" height="'+props.size+'"')}}></div>
 	<div className={(props.canDelete ? "justify-between" : "justify-center") + " flex gap-4 items-center w-full"}>
 		{copied.value ? <p className="text-sm">Copiato</p> : <p className="font-semibold text-2xl text-center" onClick={copy}>{props.code}</p>}
-		{props.canDelete && <button type="button" className="btn btn-active btn-error"><TbTrash class="w-6 h-6 text-[#fff7ed]" /></button>}
+		{props.canDelete && <button type="button" className="btn btn-active btn-error" onClick={endGame}><TbTrash class="w-6 h-6 text-[#fff7ed]" /></button>}
 	</div>
 	</div>
 }
