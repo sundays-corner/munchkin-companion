@@ -1,5 +1,5 @@
 import { Signal, useSignal, createModel, useComputed, Model } from "@preact/signals";
-import { TbMinus, TbPlus, TbTrash } from "@preact-icons/tb";
+import { TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6, TbMinus, TbPlus, TbTrash } from "@preact-icons/tb";
 import { Player } from "@/backend/interfaces.ts";
 import { qrcode } from "@libs/qrcode";
 
@@ -65,18 +65,33 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean,
 	</div>
 }
 
+const DICE_FACES = [TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6];
+
 export function Dice() {
-	const diceRoll = useSignal("-");
+	const value = useSignal(1); // 1..6
+	const rolling = useSignal(false);
 
-	const rand = () => { 
-		const val = Math.floor(Math.random() * 6) + 1;
-		diceRoll.value = val.toString(); 
-	}
+	const roll = () => {
+		if (rolling.value) return;
+		rolling.value = true;
+		const start = Date.now();
+		const step = () => {
+			value.value = Math.floor(Math.random() * 6) + 1;
+			if (Date.now() - start < 900) { setTimeout(step, 80); }
+			else { rolling.value = false; }
+		};
+		step();
+	};
 
-	return (<div  className="flex flex-col items-center justify-center py-2 px-8 gap-4" >
-		<p className="text-5xl">{diceRoll.value}</p>
-		<button type="button" className="btn" onClick={rand}>Lancia</button>
-	</div>)
+	const Face = DICE_FACES[value.value - 1];
+	return (
+		<div className="flex flex-col items-center justify-center py-2 px-8 gap-6">
+			<Face class={"w-28 h-28 text-[#7c2808] " + (rolling.value ? "animate-spin" : "")} />
+			<button type="button" className="btn btn-neutral btn-wide" onClick={roll} disabled={rolling.value}>
+				{rolling.value ? "..." : "Lancia"}
+			</button>
+		</div>
+	);
 }
 
 
