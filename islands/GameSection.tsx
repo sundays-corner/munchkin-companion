@@ -5,24 +5,21 @@ import {
   TbQrcode,
   TbSkull,
   TbSwords,
+  TbUsersGroup,
 } from "@preact-icons/tb";
 import { useSignal, useComputed, Model } from "@preact/signals";
-import { useEffect } from "preact/hooks";
 import raw_rules from "../static/rule.json" with { type: "json" };
 import { Game, Player, Rule } from "@/backend/interfaces.ts";
-import { AbsoluteSection, BattleModel, Classifica, Dice, ParameterEditor, QRCode } from "@/components/GameSubComponents.tsx";
+import { AbsoluteSection, BattleModel, Classifica, Dice, ParameterEditor, ToolBox, QRCode } from "@/components/GameSubComponents.tsx";
 import { PlayerEditor, PlayerModel } from "@/components/PlayerInterfaces.tsx";
 
 const DashboardSection = ({ game, onlyhost, player }: { game: Game; onlyhost: boolean; player: Model<any> | undefined; }) => {
-
   return (<div className="w-full h-full  flex flex-col items-center p-4 gap-4">
     {onlyhost && <Classifica players={game.players}/>}
     {!onlyhost && player != undefined && <PlayerEditor playerM={player} code={game.code}/>}
   </div>)
 };
 
-
-//OK
 const CombatSection = ({playerM} : {playerM : Model<any> | undefined}) => {
   console.log("COMBATTIMENTO");
   const enemy = new BattleModel({level: 1, oggetti: 0, modificatore: 0});
@@ -54,7 +51,6 @@ const CombatSection = ({playerM} : {playerM : Model<any> | undefined}) => {
     </div>);
 };
 
-//OK
 const RulesSection = () => {
   return (
     <div className="p-4">
@@ -84,27 +80,17 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
   const active_dock = useSignal<string>(TABS[0].id);
   const showQR = useSignal(false);
   const showDice = useSignal(false);
+  const showClassifica = useSignal(false);
   const gameSig = useSignal<Game>(game);
   let playerM = undefined;
   if ( player != undefined) { playerM = new PlayerModel(player); }
   const onlyhost = ishost && game.host_only;
 
-  // Poll the game so the host sees players as they join (no realtime socket yet).
-  useEffect(() => {
-    const param = new URLSearchParams({ code: game.code });
-    const id = setInterval(async () => {
-      const res = await fetch(`/api/games?${param}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.game) gameSig.value = data.game;
-    }, 3000);
-    return () => clearInterval(id);
-  }, []);
-
   return (
     <div className="flex flex-col h-screen w-full">
       {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip}/></AbsoluteSection>)}
       {showDice.value && (<AbsoluteSection show={showDice}><Dice/></AbsoluteSection>)}
+      {showClassifica.value && !onlyhost && (<AbsoluteSection show={showClassifica}><Classifica players={game.players}/></AbsoluteSection>)}
       
       <div className="navbar bg-base-300 shadow-sm">
         <div className="navbar-start">
@@ -126,17 +112,15 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
           </button>
         </div>
       </div>
-      
-      <button
-        type="button"
-        aria-label="Lancia dado"
-        className="btn btn-circle btn-lg btn-neutral shadow-lg fixed bottom-24 right-4 z-30"
-        onClick={() => { showDice.value = true; }}>
-        <TbDice class="h-7 w-7" />
-      </button>
 
       <main className="flex-1 overflow-y-auto relative">
-        {active_dock.value === TABS[0].id  && <DashboardSection game={gameSig.value} onlyhost={onlyhost} player={playerM}/>}
+        {active_dock.value === TABS[0].id  && <>
+          <DashboardSection game={gameSig.value} onlyhost={onlyhost} player={playerM}/>
+          <ToolBox>
+            <div>Dado <button type="button" className="btn btn-lg btn-circle" onClick={() => { showDice.value = true; }}><TbDice /></button></div>
+            {!onlyhost && <div>Classifica <button type="button" className="btn btn-lg btn-circle" onClick={() => { showClassifica.value = true; }}><TbUsersGroup /></button></div>}
+          </ToolBox>
+        </>}
         {active_dock.value === TABS[1].id  && <CombatSection playerM={playerM}/>}
         {active_dock.value === TABS[2].id  && <RulesSection/> }
       </main>

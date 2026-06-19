@@ -1,5 +1,5 @@
 import { Signal, useSignal, createModel, useComputed, Model } from "@preact/signals";
-import { TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6, TbMinus, TbPlus, TbTrash } from "@preact-icons/tb";
+import { TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6, TbMinus, TbPlus, TbTools, TbTrash } from "@preact-icons/tb";
 import { Player } from "@/backend/interfaces.ts";
 import { qrcode } from "@libs/qrcode";
 
@@ -120,4 +120,15 @@ export function ParameterEditor( {name, model, parameter} : {name: string, model
 			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => {model.increase(parameter)}}><TbPlus/></button>
 		</div>
 	</div>);
+}
+
+export const ToolBox = (props : any) => {
+	return (
+		<div className="fab absolute! z-39">
+		<div tabIndex={0} role="button" className="btn btn-lg btn-circle btn-secondary"><TbTools /></div>
+		<div className="fab-close"> Close <span className="btn btn-circle btn-lg btn-error">✕</span></div>
+
+		{props.children}
+		</div>
+	)
 }
