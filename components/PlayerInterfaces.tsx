@@ -148,6 +148,7 @@ export const PlayerModel = createModel((init : Player) => {
 export function PlayerEditor({playerM, code} : {playerM : Model<any>, code: string}) {
   const saving = useSignal(false);
 
+
   const save = async () => {
     saving.value = true;
     await playerM.sendChanges(code);
@@ -224,6 +225,12 @@ export function PlayerEditor({playerM, code} : {playerM : Model<any>, code: stri
 			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(playerM.player.value.equipaggiamento + 1)}><TbPlus/></button>
 		</div>
 	</div>
+  <form className="content-gap-4">
+  <input className="btn btn-xs" type="checkbox" name="frameworks" aria-label="Svelte"/>
+  <input className="btn btn-xs" type="checkbox" name="frameworks" aria-label="Vue"/>
+  <input className="btn btn-xs" type="checkbox" name="frameworks" aria-label="React"/>
+  <input className="btn btn-xs btn-square" type="reset" value="×"/>
+</form>
   <div className="grow"></div>
   <div className="space-x-4">
     <button type="button" className="btn join-item" onClick={() => playerM.cancelChanges()} disabled={!playerM.ischanged.value || saving.value}>Cancella</button>
@@ -232,3 +239,4 @@ export function PlayerEditor({playerM, code} : {playerM : Model<any>, code: stri
 
   </>)
 }
+

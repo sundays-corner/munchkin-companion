@@ -90,7 +90,7 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
     <div className="flex flex-col h-screen w-full">
       {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip}/></AbsoluteSection>)}
       {showDice.value && (<AbsoluteSection show={showDice}><Dice/></AbsoluteSection>)}
-      {showClassifica.value && !onlyhost && (<AbsoluteSection show={showClassifica}><Classifica players={game.players}/></AbsoluteSection>)}
+      {showClassifica.value && (<AbsoluteSection show={showClassifica}><Classifica players={game.players}/></AbsoluteSection>)}
       
       <div className="navbar bg-base-300 shadow-sm">
         <div className="navbar-start">

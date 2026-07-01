@@ -66,7 +66,6 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean,
 }
 
 const DICE_FACES = [TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6];
-
 export function Dice() {
 	const value = useSignal(1); // 1..6
 	const rolling = useSignal(false);
