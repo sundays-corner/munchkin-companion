@@ -1,1 +1,5 @@
-import { app } from "@/main.ts";
+
+
+export const handleMessages = (e : any) => {
+	return;
+}

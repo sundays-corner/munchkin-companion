@@ -41,26 +41,12 @@ app.use(async (ctx: Context<State>) => {
 app.use(async (ctx: Context<State>) => {
   const client = new MongoClient();
   
-  await client.connect("mongodb://127.0.0.1:27017");
+  await client.connect("mongodb://mongo:27017");
   ctx.state.db = client.database("dbmunch");
   
   return await ctx.next();
 });
 
-//add webSocket
-app.ws("/ws", {
-  open(socket) {
-    console.log("Client connected", socket);
-  },
-  message(socket, event) {
-    console.log(`Echo: ${event.data}`);
-    socket.send(`Echo: ${event.data}`);
-  },
-  close(_socket, code, reason) {
-    console.log("Client disconnected", code, reason);
-  },
-});
 
 app.fsRoutes();
-
 pushEndpoints(app);

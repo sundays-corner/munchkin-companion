@@ -7,5 +7,5 @@ COPY . .
 RUN deno install --allow-scripts
 RUN deno task build
 
-EXPOSE 8080
-CMD ["deno", "serve", "-A", "_fresh/server.js"]
+EXPOSE 8000
+CMD ["deno","task", "start","--host", "0.0.0.0"]

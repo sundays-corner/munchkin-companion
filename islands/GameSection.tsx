@@ -12,6 +12,8 @@ import raw_rules from "../static/rule.json" with { type: "json" };
 import { Game, Player, Rule } from "@/backend/interfaces.ts";
 import { AbsoluteSection, BattleModel, Classifica, Dice, ParameterEditor, ToolBox, QRCode } from "@/components/GameSubComponents.tsx";
 import { PlayerEditor, PlayerModel } from "@/components/PlayerInterfaces.tsx";
+import { useEffect, useRef } from "preact/hooks";
+import { handleMessages } from "@/backend/WebSocket.ts";
 
 const DashboardSection = ({ game, onlyhost, player }: { game: Game; onlyhost: boolean; player: Model<any> | undefined; }) => {
   return (<div className="w-full h-full  flex flex-col items-center p-4 gap-4">
@@ -85,6 +87,21 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
   let playerM = undefined;
   if ( player != undefined) { playerM = new PlayerModel(player); }
   const onlyhost = ishost && game.host_only;
+
+  const wsref = useRef<WebSocket|null>(null);
+  useEffect(() => {
+    const protocol = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${protocol}://${location.host}/api/wsgames/${game.code}`);
+    wsref.current = ws;
+
+    ws.onopen = () => { if (game.host_only && player?.usersessionid == game.host_session_id) return;
+      ws.send(JSON.stringify({action: 'joined', player: player})); };
+    ws.onmessage = (e) => {
+      handleMessages(e);
+    };
+
+
+  }, []);
 
   return (
     <div className="flex flex-col h-screen w-full">
