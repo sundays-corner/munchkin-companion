@@ -1,13 +1,14 @@
 import {
   createModel,
-  Signal,
   Model,
   useComputed,
   useSignal,
 } from "@preact/signals";
 import { TbGenderFemale, TbGenderMale, TbMinus, TbPlus, TbUser } from "@preact-icons/tb";
 import { PlayerJoin } from "@/backend/interfaces.ts";
-import { Player } from "@/backend/Interfaces.ts";
+import type { Player } from "@/backend/Interfaces.ts";
+import { MessageType } from "@/backend/enum.ts";
+import { MutableRef } from "preact/hooks";
 
 const AVATAR_SEEDS = [
   "warrior",
@@ -145,13 +146,14 @@ export const PlayerModel = createModel((init : Player) => {
     }
   };
 });
-export function PlayerEditor({playerM, code} : {playerM : Model<any>, code: string}) {
+export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: string, ws: MutableRef<WebSocket|null>}) {
   const saving = useSignal(false);
 
 
   const save = async () => {
     saving.value = true;
     await playerM.sendChanges(code);
+    ws.current?.send(JSON.stringify({type: MessageType.PLAYERCHANGE, player :playerM.player}));
     saving.value = false;
   };
 

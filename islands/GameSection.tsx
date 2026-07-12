@@ -9,21 +9,20 @@ import {
 } from "@preact-icons/tb";
 import { useSignal, useComputed, Model } from "@preact/signals";
 import raw_rules from "../static/rule.json" with { type: "json" };
-import { Game, Player, Rule } from "@/backend/interfaces.ts";
+import type { Game, Player, Rule } from "@/backend/interfaces.ts";
+import { MessageType } from "@/backend/enum.ts";
 import { AbsoluteSection, BattleModel, Classifica, Dice, ParameterEditor, ToolBox, QRCode } from "@/components/GameSubComponents.tsx";
 import { PlayerEditor, PlayerModel } from "@/components/PlayerInterfaces.tsx";
-import { useEffect, useRef } from "preact/hooks";
-import { handleMessages } from "@/backend/WebSocket.ts";
+import { MutableRef, useEffect, useRef } from "preact/hooks";
 
-const DashboardSection = ({ game, onlyhost, player }: { game: Game; onlyhost: boolean; player: Model<any> | undefined; }) => {
+const DashboardSection = ({ game, onlyhost, player, ws }: { game: Game; onlyhost: boolean; player: Model<any> | undefined; ws : MutableRef<WebSocket|null> }) => {
   return (<div className="w-full h-full  flex flex-col items-center p-4 gap-4">
     {onlyhost && <Classifica players={game.players}/>}
-    {!onlyhost && player != undefined && <PlayerEditor playerM={player} code={game.code}/>}
+    {!onlyhost && player != undefined && <PlayerEditor playerM={player} code={game.code} ws={ws}/>}
   </div>)
 };
 
 const CombatSection = ({playerM} : {playerM : Model<any> | undefined}) => {
-  console.log("COMBATTIMENTO");
   const enemy = new BattleModel({level: 1, oggetti: 0, modificatore: 0});
   const playerB = new BattleModel({level: playerM?.player?.value?.level ?? 0, oggetti: playerM?.player?.value?.equipaggiamento ?? 0, modificatore: 0});
   const color = useComputed(() => {
@@ -93,21 +92,49 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
     const protocol = location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(`${protocol}://${location.host}/api/wsgames/${game.code}`);
     wsref.current = ws;
-
-    ws.onopen = () => { if (game.host_only && player?.usersessionid == game.host_session_id) return;
-      ws.send(JSON.stringify({action: 'joined', player: player})); };
-    ws.onmessage = (e) => {
-      handleMessages(e);
+    ws.onopen = () => { 
+      if (game.host_only && player?.usersessionid == game.host_session_id) return;
+      ws.send(JSON.stringify({type: MessageType.JOIN, player: player})); 
     };
-
-
+    ws.onmessage = (e) => { 
+     const message = JSON.parse(e.data);
+      switch(message.type as (MessageType)) {
+        case MessageType.JOIN: {
+          if (message.player == null) return;
+          const id = gameSig.value.players.findIndex((p: Player) => {return p.usersessionid == message.player.usersessionid});
+          const pg = gameSig.value.players;
+          if (id != -1) { pg[id] = message.player; }
+          else { pg.push(message.player); }
+          gameSig.value = {
+            ...gameSig.value,
+            players: pg
+          };
+          break;
+        }
+        case MessageType.DELETEGAME:
+          globalThis.location.href = "/"; 
+          break;
+        case MessageType.PLAYERCHANGE: {
+          if (message.player == null) return;
+          const id = gameSig.value.players.findIndex((p: Player) => {return p.usersessionid == message.player.usersessionid});
+          const pg = gameSig.value.players;
+          if (id != -1) { pg[id] = message.player; 
+            gameSig.value = {
+              ...gameSig.value,
+              players: pg
+            };
+          }
+          break;
+        }
+      } 
+    };
   }, []);
 
   return (
     <div className="flex flex-col h-screen w-full">
-      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip}/></AbsoluteSection>)}
+      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip} ws={wsref}/></AbsoluteSection>)}
       {showDice.value && (<AbsoluteSection show={showDice}><Dice/></AbsoluteSection>)}
-      {showClassifica.value && (<AbsoluteSection show={showClassifica}><Classifica players={game.players}/></AbsoluteSection>)}
+      {showClassifica.value && (<AbsoluteSection show={showClassifica}><Classifica players={gameSig.value.players}/></AbsoluteSection>)}
       
       <div className="navbar bg-base-300 shadow-sm">
         <div className="navbar-start">
@@ -132,7 +159,7 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
 
       <main className="flex-1 overflow-y-auto relative">
         {active_dock.value === TABS[0].id  && <>
-          <DashboardSection game={gameSig.value} onlyhost={onlyhost} player={playerM}/>
+          <DashboardSection game={gameSig.value} onlyhost={onlyhost} player={playerM} ws={wsref}/>
           <ToolBox>
             <div>Dado <button type="button" className="btn btn-lg btn-circle" onClick={() => { showDice.value = true; }}><TbDice /></button></div>
             {!onlyhost && <div>Classifica <button type="button" className="btn btn-lg btn-circle" onClick={() => { showClassifica.value = true; }}><TbUsersGroup /></button></div>}

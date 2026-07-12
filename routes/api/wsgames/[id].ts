@@ -1,4 +1,6 @@
 import { define } from "@/utils.ts";
+import type { Game } from "@/backend/Interfaces.ts";
+import { MessageType } from "@/backend/enum.ts";
 
 const clients = new Set<WebSocket>();
 export const handler = define.handlers({
@@ -8,8 +10,22 @@ export const handler = define.handlers({
     socket.onopen = () => {
       clients.add(socket);
     };
-    socket.onmessage = (event) => {
-      // Broadcast to all connected clients
+    socket.onmessage = async (event) => {
+      const message = JSON.parse(event.data);
+      switch(message.type as (MessageType)) { //controlli di validità più stupidi del mondo
+        case MessageType.JOIN:
+          case MessageType.PLAYERCHANGE:
+            if (ctx.state.session !== message?.player?.usersessionid) return; //puoi modificarti solo tu
+            break;
+            case MessageType.DELETEGAME: {
+              if (message?.code === null) return;
+              const games = ctx.state.db.collection<Game>("games");
+              const game = await games.findOne({ code: message.code });
+              if (game != undefined) { return; }
+          break;
+        }
+      } 
+      
       for (const client of clients) {
         if (client.readyState === WebSocket.OPEN) {
           client.send(event.data);
@@ -19,7 +35,6 @@ export const handler = define.handlers({
     socket.onclose = () => {
       clients.delete(socket);
     };
-
     return response;
   },
 });

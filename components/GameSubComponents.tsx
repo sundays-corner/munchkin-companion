@@ -1,7 +1,9 @@
-import { Signal, useSignal, createModel, useComputed, Model } from "@preact/signals";
+import { useSignal, createModel, useComputed, Model } from "@preact/signals";
 import { TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6, TbMinus, TbPlus, TbTools, TbTrash } from "@preact-icons/tb";
-import { Player } from "@/backend/interfaces.ts";
+import type { Player } from "@/backend/interfaces.ts";
+import { MessageType } from "@/backend/enum.ts";
 import { qrcode } from "@libs/qrcode";
+import { MutableRef } from "preact/hooks";
 
 export function Classifica(props: {players : Player[]}) {
 	const ranked = [...props.players].sort((a, b) => b.level - a.level);
@@ -31,7 +33,7 @@ export function AbsoluteSection(props : any) {
 	</div>
 }
 
-export function QRCode(props : {code: string, size : string, canDelete: boolean, lanip?: string | null }) {
+export function QRCode(props : {code: string, size : string, canDelete: boolean, lanip?: string | null, ws : MutableRef<WebSocket|null> }) {
 	const copied = useSignal(false);
 
   function copy() {
@@ -53,7 +55,10 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean,
     if (!confirm("Terminare la partita per tutti i giocatori?")) return;
     const param = new URLSearchParams({ code: props.code });
     const response = await fetch(`/api/games?${param}`, { method: "DELETE" });
-    if (response.ok) { globalThis.location.href = "/"; }
+    if (response.ok) {
+		props.ws.current?.send(JSON.stringify({type: MessageType.DELETEGAME, code : props.code}));
+		globalThis.location.href = "/"; 
+	}
   }
 
 	return <div  className="flex flex-col items-center justify-center gap-4" >
