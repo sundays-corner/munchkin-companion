@@ -119,18 +119,21 @@ const JoinSession = (props: {code: string | null }) => {
   }
 
   return (<>
-    <fieldset className="fieldset">
+    <fieldset className={(isNew.value ? "hidden " : "") + "fieldset"}>
       <legend className="text-center fieldset-legend">Game Code</legend>
+      <label className="otp">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
       <input type="text"
         value={code}
         hidden={isNew}
-        className="input text-center"
-        placeholder="Es. AB3X7Z"
+        placeholder="PR0V4."
         maxLength={6}
+        autocomplete="one-time-code"
+        name="gamecode"
         disabled={isNew}
-        autoFocus
         onInput={(e) => { code.value = (e.currentTarget as HTMLInputElement).value.toUpperCase(); }}
       />
+      </label>
     </fieldset>
     {isNew.value && <JoinPlayerForm player={player}/>}
     {code.value.length === 6 && 
