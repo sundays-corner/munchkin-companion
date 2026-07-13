@@ -278,7 +278,5 @@ export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: 
     <button type="button" className="btn join-item" onClick={() => playerM.cancelChanges()} disabled={!playerM.ischanged.value || saving.value}>Cancella</button>
     <button type="button" className="btn btn-neutral join-item" onClick={save} disabled={!playerM.ischanged.value || saving.value}>{saving.value ? "Salvataggio..." : "Salva"}</button>
   </div>
-
   </>)
 }
-

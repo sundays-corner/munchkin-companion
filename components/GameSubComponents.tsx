@@ -97,7 +97,6 @@ export function Dice() {
 	);
 }
 
-
 export const BattleModel = createModel((init : {level : number, oggetti: number, modificatore: number}) => {
 	const battler = useSignal(init);
 	const totalpower = useComputed(() => battler.value.level + battler.value.modificatore + battler.value.oggetti);
@@ -124,6 +123,7 @@ export function ParameterEditor( {name, model, parameter} : {name: string, model
 		</div>
 	</div>);
 }
+
 export const ToolBox = (props : any) => {
 	return (
 		<div className="fab absolute! z-39">
