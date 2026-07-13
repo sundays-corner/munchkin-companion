@@ -146,6 +146,8 @@ export const PlayerModel = createModel((init : Player) => {
     }
   };
 });
+const RAZZE = ["Umano", "Elfo", "Halfling", "Nano", "Orco", "Gnomo"];
+const CLASSES = ["Guerriero", "Mago", "Ladro", "Chierico", "Bardo"];
 export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: string, ws: MutableRef<WebSocket|null>}) {
   const saving = useSignal(false);
 
@@ -159,7 +161,7 @@ export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: 
 
 	return (<>
     <h1 className="text-2xl font-semibold text-center">{playerM.player.value.name}</h1>
-    <div className="stats stats-horizontal shadow">
+    <div className="stats stats-horizontal shadow" style="overflow-x: visible;">
       <div className="stat">
         <div className="stat-title">Totale Potenza</div>
         <div className="stat-value text-center">{playerM.player.value.equipaggiamento + playerM.player.value.level}</div>
@@ -172,17 +174,6 @@ export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: 
         </div>
       </div>
      </div>
-
-    Sesso:
-    <label className="swap swap-flip text-4xl">
-      <input
-        type="checkbox"
-        checked={playerM.player.value.sex === "M"}
-        onInput={(e) => playerM.setSex((e.currentTarget as HTMLInputElement).checked ? "M" : "F")}
-      />
-      <div className="swap-on"><TbGenderMale/></div>
-      <div className="swap-off"><TbGenderFemale/></div>
-    </label>
 
     Livello:
     <div className="w-full max-w-xs">
@@ -217,24 +208,73 @@ export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: 
         <span>10</span>
       </div>
     </div>
-
-
+    
+    <div className="grid grid-flow-col grid-cols-2 gap-4">
     <div className="row-span-4">
-		<p className="text-center">Equipaggiamento:</p>
-		<p className="text-3xl font-extrabold text-center">{playerM.player.value.equipaggiamento}</p>
-		<div className="join pt-3 flex justify-center">
-			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(Math.max(0, playerM.player.value.equipaggiamento - 1))}><TbMinus /></button>
-			<button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(playerM.player.value.equipaggiamento + 1)}><TbPlus/></button>
-		</div>
-	</div>
-  <form className="content-gap-4">
-  <input className="btn btn-xs" type="checkbox" name="frameworks" aria-label="Svelte"/>
-  <input className="btn btn-xs" type="checkbox" name="frameworks" aria-label="Vue"/>
-  <input className="btn btn-xs" type="checkbox" name="frameworks" aria-label="React"/>
-  <input className="btn btn-xs btn-square" type="reset" value="×"/>
-</form>
+    <p className="text-center">Sesso:</p>
+    <label className="swap swap-flip text-5xl w-full">
+      <input
+        type="checkbox"
+        checked={playerM.player.value.sex === "M"}
+        onInput={(e) => playerM.setSex((e.currentTarget as HTMLInputElement).checked ? "M" : "F")}
+      />
+      <div className="swap-on"><TbGenderMale/></div>
+      <div className="swap-off"><TbGenderFemale/></div>
+    </label></div>
+    <div className="row-span-4">
+      <p className="text-center">Equip:</p>
+      <p className="text-3xl font-extrabold text-center">{playerM.player.value.equipaggiamento}</p>
+      <div className="join pt-3 flex justify-center">
+        <button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(Math.max(0, playerM.player.value.equipaggiamento - 1))}><TbMinus /></button>
+        <button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => playerM.changeEquipaggiamento(playerM.player.value.equipaggiamento + 1)}><TbPlus/></button>
+      </div>
+    </div></div>
+
+    <form className="content-gap-4 mt-6 text-center" id="classes">
+      {
+        CLASSES.map((c : string) => { return (
+        <input 
+          className="btn btn-xs mr-1"
+          type="checkbox"
+          name="classes" 
+          checked={playerM.player.value.classes.find((x : any) => {return x == c})}
+          aria-label={c}
+          onChange={(e) => {
+            const checked = (e.target as HTMLInputElement).checked;
+            if (checked) {
+              playerM.changeClasses([...playerM.player.value.classes, c]);
+            } else {
+              playerM.changeClasses(playerM.player.value.classes.filter((x : any) => x !== c));
+            }
+            console.log(playerM.player.value.classes);
+          }}
+          />); })
+      }
+    </form>
+    <form className="content-gap-4 text-center" id="races">
+      {
+        RAZZE.map((c : string) => { return (
+        <input 
+        className="btn btn-xs mr-1"
+        type="checkbox"
+        name="race" 
+        checked={playerM.player.value.races.find((x : any) => {return x == c})}
+        aria-label={c}
+        onChange={(e) => {
+            const checked = (e.target as HTMLInputElement).checked;
+            if (checked) {
+              playerM.changeRaces([...playerM.player.value.races, c]);
+            } else {
+              playerM.changeRaces(playerM.player.value.races.filter((x : any) => x !== c));
+            }
+            console.log(playerM.player.value.races);
+          }}
+        />); })
+      }
+    </form>
+    
   <div className="grow"></div>
-  <div className="space-x-4">
+  <div className="space-x-4 mb-2">
     <button type="button" className="btn join-item" onClick={() => playerM.cancelChanges()} disabled={!playerM.ischanged.value || saving.value}>Cancella</button>
     <button type="button" className="btn btn-neutral join-item" onClick={save} disabled={!playerM.ischanged.value || saving.value}>{saving.value ? "Salvataggio..." : "Salva"}</button>
   </div>

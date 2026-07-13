@@ -24,7 +24,6 @@ export function Classifica(props: {players : Player[]}) {
 }
 
 export function AbsoluteSection(props : any) {
-
 	return <div className="fixed inset-0 z-40 flex items-center justify-center">
 		<div className="absolute inset-0 bg-black opacity-50" onClick={() => props.show.value = false}></div>
 		<div className="blur-none bg-[#fff7ed] p-6 rounded relative z-50">
@@ -125,7 +124,6 @@ export function ParameterEditor( {name, model, parameter} : {name: string, model
 		</div>
 	</div>);
 }
-
 export const ToolBox = (props : any) => {
 	return (
 		<div className="fab absolute! z-39">
