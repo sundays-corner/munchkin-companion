@@ -56,7 +56,7 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean,
     const param = new URLSearchParams({ code: props.code });
     const response = await fetch(`/api/games?${param}`, { method: "DELETE" });
     if (response.ok) {
-		props.ws.current?.send(JSON.stringify({type: MessageType.DELETEGAME, code : props.code}));
+		props.ws.current?.send(JSON.stringify({type: MessageType.DELETEGAME}));
 		globalThis.location.href = "/"; 
 	}
   }

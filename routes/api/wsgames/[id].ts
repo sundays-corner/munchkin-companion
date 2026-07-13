@@ -18,9 +18,9 @@ export const handler = define.handlers({
             if (ctx.state.session !== message?.player?.usersessionid) return; //puoi modificarti solo tu
             break;
             case MessageType.DELETEGAME: {
-              if (message?.code === null) return;
+              if (ctx.params.id === null) return;
               const games = ctx.state.db.collection<Game>("games");
-              const game = await games.findOne({ code: message.code });
+              const game = await games.findOne({ code: ctx.params.id });
               if (game != undefined) { return; }
           break;
         }
