@@ -1,5 +1,5 @@
 import SectionManager from "@/islands/HomeSections.tsx";
-import { TbCards } from "@preact-icons/tb";
+import { TbBrandGithubFilled, TbCards } from "@preact-icons/tb";
 import { Head } from "fresh/runtime";
 import { define } from "../utils.ts";
 
@@ -18,7 +18,7 @@ export default define.page(function Home() {
       </div>
       <footer className="footer sm:footer-horizontal footer-center bg-base-300 text-base-content p-4">
         <aside>
-          <p>Munchkin Companion · Steve Jackson Games fan app</p>
+          <p>Munchkin Companion · Steve Jackson Games fan app <br/> by <b>Bisca, Rick, Zanzi</b> <a href="https://github.com/Zanzibarr/munchkin-companion" target="_blank" class="ml-2"><TbBrandGithubFilled size={25} class="inline!"/></a></p>
         </aside>
       </footer>
     </div>
