@@ -81,7 +81,7 @@ credentials on first run). `.env` is gitignored.
 | `MONGO_PASSWORD`            | —                           | **Required.** Compose refuses to start without it, so the database is never left open.                    |
 | `MONGO_URL`                 | `mongodb://127.0.0.1:27017` | Connection string. Compose builds an authenticated one for the container.                                 |
 | `MONGO_DB`                  | `dbmunch`                   | Database name.                                                                                            |
-| `MONGO_IMAGE_TAG`           | `4.4`                       | MongoDB image tag. `4.4` for Raspberry Pi 4 and older; use `7` on a Pi 5, x86, or Apple Silicon.          |
+| `MONGO_IMAGE_TAG`           | `4.4.18`                    | MongoDB image tag. `4.4.18` for Raspberry Pi 4 and older; use `7` on a Pi 5, x86, or Apple Silicon.       |
 | `APP_BIND`                  | `127.0.0.1`                 | Host interface the app is published on. `0.0.0.0` exposes it on the LAN, for running without a proxy.     |
 | `APP_PORT`                  | `8000`                      | Host port the container is published on.                                                                  |
 | `PUBLIC_ORIGIN`             | _(empty)_                   | Address players reach the app at, e.g. `https://munchkin.example.com`. **Leave empty for LAN play.**      |
@@ -125,10 +125,15 @@ every client looks like the proxy to the rate limiter.
 
 ### Raspberry Pi
 
-`MONGO_IMAGE_TAG` defaults to **4.4**, which is what a **Pi 4** needs: MongoDB
-5.0+ requires the ARMv8.2-A microarchitecture and the Pi 4's Cortex-A72 does not
-provide it, so `mongo:7` pulls fine and then dies with an illegal instruction.
-4.4 is the last release that runs there.
+`MONGO_IMAGE_TAG` defaults to **4.4.18**, which is what a **Pi 4** needs: MongoDB
+requires the ARMv8.2-A microarchitecture and the Pi 4's Cortex-A72 does not
+provide it, so a newer image pulls fine and then dies with an illegal
+instruction — the container exits with code 132 and nothing ever listens on
+27017.
+
+The patch version is pinned deliberately. That requirement arrived mid-series in
+**4.4.19**, so the floating `4.4` tag stopped working on a Pi 4 once it moved
+past `.18`, and `4.4.18` is the last release that runs there.
 
 On a **Pi 5**, x86, or Apple Silicon, set `MONGO_IMAGE_TAG=7` for a currently
 supported release. 4.4 reached end of life in February 2024 and receives no

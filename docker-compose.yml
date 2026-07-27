@@ -24,10 +24,12 @@ services:
         condition: service_healthy
 
   mongo:
-    # 4.4 is the last release that runs on ARMv8-A (Raspberry Pi 4 and older).
-    # MongoDB 5.0+ needs ARMv8.2-A and dies with an illegal instruction there.
+    # 4.4.18 is the last release that runs on ARMv8-A (Raspberry Pi 4 and older):
+    # every build from 4.4.19 on, like all of 5.0+, needs ARMv8.2-A and dies there
+    # with an illegal instruction. Pinning the patch matters — the floating `4.4`
+    # tag moved past .18 and no longer starts on a Pi 4.
     # On a Pi 5, x86, or Apple Silicon, set MONGO_IMAGE_TAG=7 for a supported release.
-    image: mongo:${MONGO_IMAGE_TAG:-4.4}
+    image: mongo:${MONGO_IMAGE_TAG:-4.4.18}
     restart: unless-stopped
     # Loopback only. Publishing this as "27017:27017" would put the database on
     # the network; the app container reaches it over the compose network anyway,
