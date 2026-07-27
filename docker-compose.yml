@@ -1,7 +1,17 @@
+# Docker's default json-file driver keeps every line forever. On a permanently
+# hosted box — especially a Pi writing to an SD card — that fills the disk given
+# enough months, so both services cap their logs at 30 MB.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   app:
     build: .
     restart: unless-stopped
+    logging: *logging
     # Loopback by default: a reverse proxy terminates TLS and is the only thing
     # that should reach the app directly. Set APP_BIND=0.0.0.0 to expose it on
     # the LAN instead, when running without a proxy.
@@ -31,6 +41,7 @@ services:
     # On a Pi 5, x86, or Apple Silicon, set MONGO_IMAGE_TAG=7 for a supported release.
     image: mongo:${MONGO_IMAGE_TAG:-4.4.18}
     restart: unless-stopped
+    logging: *logging
     # Loopback only. Publishing this as "27017:27017" would put the database on
     # the network; the app container reaches it over the compose network anyway,
     # and the host binding exists so local development can use it too.
@@ -48,8 +59,8 @@ services:
       test:
         - CMD-SHELL
         - >-
-          mongosh --quiet --eval 'db.adminCommand("ping")' ||
-          mongo --quiet --eval 'db.adminCommand("ping")'
+            mongosh --quiet --eval 'db.adminCommand("ping")' ||
+            mongo --quiet --eval 'db.adminCommand("ping")'
       interval: 5s
       timeout: 5s
       retries: 10

@@ -6,6 +6,11 @@ import { MessageType } from "@/backend/enum.ts";
 // message to players sitting in other games.
 const rooms = new Map<string, Set<WebSocket>>();
 
+// The middleware limiter in main.ts only covers /api/* writes, and every frame
+// handled below costs at least one findOne, so an unthrottled socket is a way to
+// generate database load. Normal play sends a handful of frames per minute.
+const MSGS_PER_MIN = Number(Deno.env.get("RATE_LIMIT_WS_MSGS_PER_MIN") ?? 120);
+
 export const handler = define.handlers({
   GET(ctx) {
     const code = ctx.params.id;
@@ -13,6 +18,21 @@ export const handler = define.handlers({
 
     const { socket, response } = ctx.upgrade();
     const session = ctx.state.session;
+
+    // Per-connection because each request runs this handler once; closing over
+    // the counters keeps one client's budget from affecting anyone else's.
+    let used = 0;
+    let windowStart = Date.now();
+    const overLimit = (): boolean => {
+      if (MSGS_PER_MIN <= 0) return false;
+      const now = Date.now();
+      if (now - windowStart >= 60_000) {
+        windowStart = now;
+        used = 0;
+      }
+      used++;
+      return used > MSGS_PER_MIN;
+    };
 
     socket.onopen = () => {
       let room = rooms.get(code);
@@ -24,6 +44,9 @@ export const handler = define.handlers({
     };
 
     socket.onmessage = async (event) => {
+      // Before the parse and before any query, so a flood costs nothing.
+      if (overLimit()) return;
+
       let message;
       try {
         message = JSON.parse(event.data as string);
@@ -42,7 +65,9 @@ export const handler = define.handlers({
         case MessageType.PLAYERCHANGE:
           // you may only announce changes to your own player, unless you are the
           // host, who is allowed to edit everyone
-          if (session !== message?.player?.usersessionid && !(await isHost())) return;
+          if (session !== message?.player?.usersessionid && !(await isHost())) {
+            return;
+          }
           break;
         case MessageType.PLAYERREMOVED:
           if (message?.usersessionid == null) return;

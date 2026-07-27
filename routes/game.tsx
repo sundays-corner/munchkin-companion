@@ -52,7 +52,13 @@ export default define.page<typeof handler>(function GamePage({ data, state }) {
       <Head>
         <title>Game Dashboard</title>
       </Head>
-      <GameSection game={game} player={player} ishost={ishost} lanip={lanip} origin={origin} />
+      <GameSection
+        game={game}
+        player={player}
+        ishost={ishost}
+        lanip={lanip}
+        origin={origin}
+      />
     </div>
   );
 });

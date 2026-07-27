@@ -1,92 +1,92 @@
 [
   {
-    "id":"setup",
-    "icon":"🎲",
-    "title":"Setup",
+    "id": "setup",
+    "icon": "🎲",
+    "title": "Setup",
     "content": "Divide le carte in due mazzi: <strong>Porte</strong> (dorso con porta) e <strong>Tesori</strong> (dorso con sacchetto). Mescola entrambi.<br/><br/>Distribuisci a ogni giocatore <strong>4 carte Porta</strong> e <strong>4 carte Tesoro</strong> (rimangono in mano, non si mostrano).<br/><br/>Ogni giocatore parte come <strong>Umano senza classe</strong> al <strong>Livello 1</strong>.<br/><br/>Determina il primo giocatore (dado più alto), poi si procede in senso orario."
   },
   {
-    "id":"objective",
-    "icon":"🏆",
-    "title":"Obiettivo",
+    "id": "objective",
+    "icon": "🏆",
+    "title": "Obiettivo",
     "content": "Raggiungi il <strong>Livello 10</strong> uccidendo un mostro.<br/><br/>Non puoi vincere con bonus, oggetti o carte \"Sali di un Livello\" fuori dal combattimento: l'ultimo livello deve arrivare dall'uccisione di un mostro. Se sei già al livello 9, puoi usare carte di potenziamento durante un combattimento e vincere a livello 10, ma solo se quel mostro muore."
   },
   {
-    "id":"turn",
-    "icon":"🔄",
-    "title":"Struttura del Turno",
+    "id": "turn",
+    "icon": "🔄",
+    "title": "Struttura del Turno",
     "content": "1. <strong>Calcia la Porta</strong>: pesca una carta Porta faccia in su.<br/>   • È un Mostro → combatti subito.<br/>   • È una Maledizione → si applica immediatamente.<br/>   • Altro → prendila in mano.<br/><br/>2. <strong>Cerca Guai o Saccheggia la Stanza</strong>:<br/>   • Se non hai combattuto: puoi giocare un Mostro dalla mano (Cerca Guai).<br/>   • Oppure: pesca una carta Porta faccia in giù (Saccheggia la Stanza).<br/><br/>3. <strong>Carità</strong>: scarta le carte in eccesso fino a 5 in mano. Le carte scartate vanno al giocatore con il livello più basso (non a te stesso). In caso di parità, il giocatore attivo sceglie."
   },
   {
-    "id":"combat",
-    "icon":"⚔️",
-    "title":"Combattimento",
+    "id": "combat",
+    "icon": "⚔️",
+    "title": "Combattimento",
     "content": "<strong>Forza di Combattimento = Livello + bonus da oggetti + bonus da carte giocate</strong><br/><br/>Se la tua forza è <strong>strettamente maggiore</strong> di quella del mostro → vinci. In caso di <strong>parità vince il mostro</strong>.<br/><br/><strong>Vittoria</strong>: ottieni tanti Tesori quanti indicati sulla carta del mostro e sali di livello (di norma 1, a volte di più).<br/><br/>Durante il combattimento puoi:<br/>• Giocare oggetti dalla mano.<br/>• Usare carte \"Sali di un Livello\".<br/>• Chiedere aiuto a un altro giocatore.<br/>• Gli altri giocatori possono potenziare il mostro con carte Potenziamento Mostro.<br/><br/><strong>Non puoi</strong> vendere oggetti, equipaggiarti o scambiarti cose durante il combattimento.<br/><br/><strong>Non-Morti</strong>: qualsiasi giocatore può aggiungere un mostro Non-Morto dalla propria mano a un combattimento in cui c'è già un altro Non-Morto — senza usare una carta Mostro Errante.<br/><br/>Un combattimento non può essere abbandonato: o vinci, o fuggi."
   },
   {
-    "id":"escape",
-    "icon":"🏃",
-    "title":"Fuga",
+    "id": "escape",
+    "icon": "🏃",
+    "title": "Fuga",
     "content": "Se non riesci a sconfiggere il mostro, devi tentare la fuga.<br/><br/>Lancia <strong>1d6</strong>: con <strong>5 o 6</strong> fuggi senza conseguenze.<br/><br/>Con <strong>1–4</strong> il mostro compie le sue <strong>Cattiverie</strong> (indicate sulla carta). In genere si perde un livello, oggetti o altro.<br/><br/>Se fuggi da <strong>più mostri contemporaneamente</strong>, tiri il dado separatamente per ognuno (nell'ordine che scegli tu).<br/><br/>Nessun giocatore viene eliminato dalla partita: si continua sempre, anche senza oggetti e al livello 1."
   },
   {
-    "id":"help",
-    "icon":"🤝",
-    "title":"Aiuto in Combattimento",
+    "id": "help",
+    "icon": "🤝",
+    "title": "Aiuto in Combattimento",
     "content": "Puoi chiedere aiuto a <strong>un solo</strong> altro giocatore durante il tuo combattimento. L'alleato deve accettare e la ricompensa (tesori, livelli) va negoziata prima di accettare — puoi offrire oggetti che porti o parte dei tesori del mostro.<br/><br/>Le forze si sommano. Se vincete, i Tesori si pescano <strong>faccia in su</strong> (visibili a tutti) e si dividono come concordato; i Livelli vanno solo al giocatore attivo (salvo abilità speciali come quella dell'Elfo).<br/><br/>Se anche con l'alleato non si vince, entrambi devono fuggire separatamente."
   },
   {
-    "id":"curses",
-    "icon":"🪄",
-    "title":"Maledizioni",
+    "id": "curses",
+    "icon": "🪄",
+    "title": "Maledizioni",
     "content": "Le Maledizioni sono carte Porta.<br/><br/><strong>Pescata faccia in su</strong> (Calcia la Porta): si applica immediatamente al giocatore di turno, poi si scarta.<br/><br/><strong>Pescata faccia in giù</strong> (Saccheggia la Stanza) o ricevuta in altro modo: va <strong>in mano</strong> e può essere giocata su <strong>qualsiasi giocatore in qualsiasi momento</strong> — anche durante il combattimento di un altro.<br/><br/>Se una Maledizione riguarda qualcosa che non possiedi (es. \"perdi il tuo elmo\" ma non hai un elmo), <strong>ignorala e scartala</strong>.<br/><br/>Alcune Maledizioni hanno effetti persistenti: restano attive finché la condizione non si risolve (o finché non muori, a meno che l'effetto non sia permanente)."
   },
   {
-    "id":"levels",
-    "icon":"⬆️",
-    "title":"Livelli",
+    "id": "levels",
+    "icon": "⬆️",
+    "title": "Livelli",
     "content": "Il gioco va dal <strong>Livello 1</strong> al <strong>Livello 10</strong>.<br/><br/><strong>Si sale di livello</strong>:<br/>• Uccidendo un mostro (di norma +1, alcuni mostri danno +2).<br/>• Con carte \"Sali di un Livello\".<br/>• Con abilità di classe o razza.<br/>• <strong>Vendendo oggetti</strong>: durante il tuo turno (non in combattimento) puoi scartare oggetti per un valore totale di almeno <strong>1.000 monete d'oro</strong> per guadagnare <strong>1 livello</strong>. Non puoi raggiungere il Livello 10 in questo modo.<br/><br/><strong>Si scende di livello</strong>:<br/>• Con maledizioni o Cattiverie dei mostri.<br/>• Non si può scendere sotto il Livello 1."
   },
   {
-    "id":"death",
-    "icon":"💀",
-    "title":"Morte",
+    "id": "death",
+    "icon": "💀",
+    "title": "Morte",
     "content": "La morte avviene solo quando le <strong>Cattiverie</strong> di un mostro lo indicano esplicitamente (es. \"Sei Morto\"). Non ogni sconfitta o fuga porta alla morte.<br/><br/><strong>Cosa perdi</strong>:<br/>• Tutti gli <strong>oggetti equipaggiati</strong>.<br/>• Tutte le <strong>carte in mano</strong>.<br/><br/><strong>Cosa mantieni</strong>:<br/>• Il tuo <strong>Livello attuale</strong>.<br/>• La tua <strong>Classe</strong> e la tua <strong>Razza</strong>.<br/>• Le <strong>Maledizioni con effetto permanente</strong> (es. Cambio di Sesso, Mani Piccole).<br/><br/><strong>Saccheggio del Cadavere</strong>: gli altri giocatori, a partire da quello di livello più alto, scelgono a turno <strong>una carta</strong> tra i tuoi oggetti in gioco e le carte in mano. Le carte rimanenti si scartano. Finché sei morto non puoi ricevere carte né livelli.<br/><br/><strong>Come si riparte</strong>:<br/>Al tuo prossimo turno peschi <strong>4 carte Porta</strong> e <strong>4 carte Tesoro</strong> e ricominci normalmente."
   },
   {
-    "id":"items",
-    "icon":"🎒",
-    "title":"Oggetti e Equipaggiamento",
+    "id": "items",
+    "icon": "🎒",
+    "title": "Oggetti e Equipaggiamento",
     "content": "Gli oggetti hanno slot: <strong>un'arma a 2 mani</strong> (o due a 1 mano), <strong>un'armatura</strong>, <strong>un elmo</strong>, <strong>una calzatura</strong>, <strong>un accessorio</strong>.<br/><br/>Alcuni oggetti sono <strong>Grandi (Big)</strong>: puoi portarne solo uno alla volta, salvo tu sia un Nano o abbia una carta speciale.<br/><br/>Alcuni oggetti hanno restrizioni di <strong>Classe</strong> o <strong>Sesso</strong>: non puoi usarli se non soddisfi il requisito.<br/><br/>Gli oggetti in mano <strong>non equipaggiati</strong> non danno bonus; devono essere giocati sul tavolo per contare."
   },
   {
-    "id":"gender",
-    "icon":"♀♂",
-    "title":"Sesso",
+    "id": "gender",
+    "icon": "♀♂",
+    "title": "Sesso",
     "content": "Ogni giocatore inizia con il proprio sesso reale. Alcuni oggetti e mostri hanno effetti diversi in base al sesso.<br/><br/>Il sesso può cambiare per effetto di una <strong>Maledizione \"Cambio di Sesso\"</strong> (applicata involontariamente) o di certi oggetti specifici.<br/><br/>Non c'è un vantaggio oggettivo nel sesso: dipende dalle carte in gioco."
   },
-  {	
-    "id":"classes",
-    "icon":"🧙",
-    "title":"Classi",
+  {
+    "id": "classes",
+    "icon": "🧙",
+    "title": "Classi",
     "content": "Puoi avere <strong>una sola classe</strong> alla volta. Puoi perderla con una maledizione.<br/><br/><strong>Guerriero</strong> — Berserker: scarta 2 carte qualsiasi per aggiungere +1 alla tua forza di combattimento. Puoi farlo più volte nello stesso combattimento.<br/><br/><strong>Mago</strong> — Lancia un Incantesimo: usa qualsiasi carta oggetto dalla mano come se fosse un oggetto monouso (effetto istantaneo, poi scartala). Non puoi usare questa abilità se indossi armatura.<br/><br/><strong>Ladro</strong> — Pugnalata alla Schiena: durante il combattimento di un altro giocatore, puoi aggiungere +2 alla forza del mostro. Se quel giocatore fugge, rubi una carta dalla sua mano.<br/><br/><strong>Chierico</strong> — Scaccia i Non-Morti: scarta 3 carte qualsiasi per distruggere automaticamente un mostro Non-Morto (senza tesori né livello)."
   },
   {
-    "id":"races",
-    "icon":"🧝",
-    "title":"Razze",
+    "id": "races",
+    "icon": "🧝",
+    "title": "Razze",
     "content": "Puoi avere <strong>una sola razza</strong> alla volta. Puoi perderla con una maledizione.<br/><br/><strong>Elfo</strong> — ogni volta che aiuti un altro giocatore a uccidere un mostro, sali di <strong>1 livello</strong> (in aggiunta ai tesori concordati).<br/><br/><strong>Nano</strong> — puoi portare un numero illimitato di oggetti <strong>Grandi</strong>.<br/><br/><strong>Halfling</strong> — puoi scartare 1 carta qualsiasi per fuggire <strong>automaticamente</strong> da un mostro, senza lanciare il dado.<br/><br/><strong>Umano</strong> — nessun potere speciale, ma nessuna restrizione razziale."
   },
   {
-    "id":"cards",
-    "icon":"🃏",
-    "title":"Tipi di Carte",
+    "id": "cards",
+    "icon": "🃏",
+    "title": "Tipi di Carte",
     "content": "Il mazzo è diviso in due pile:<br/><br/><strong>Carte Porta</strong> (dorso con porta): Mostri, Maledizioni, Classi, Razze, Potenziamenti Mostro.<br/><br/><strong>Carte Tesoro</strong> (dorso con sacchetto): Oggetti equipaggiabili, oggetti monouso, carte \"Sali di un Livello\".<br/><br/>I Tesori si pescano <strong>solo</strong> come ricompensa da combattimento (o da carte specifiche). Le carte Porta si pescano all'inizio del turno o con \"Saccheggia la Stanza\"."
   },
   {
-    "id":"summary",
-    "icon":"📋",
-    "title":"Riassunto Rapido",
+    "id": "summary",
+    "icon": "📋",
+    "title": "Riassunto Rapido",
     "content": "1. <strong>Calcia la Porta</strong> — pesca una carta Porta faccia in su<br/>2. Combatti il mostro (o tienila in mano)<br/>3. <strong>Cerca Guai</strong> (gioca un mostro dalla mano) oppure <strong>Saccheggia la Stanza</strong> (pesca una Porta faccia in giù)<br/>4. Vinci: prendi i Tesori indicati sul mostro, sali di livello<br/>5. Perdi: fuggi (5–6 sul d6) o subisci le Cattiverie<br/>6. <strong>Carità</strong>: scarta fino a 5 carte, l'eccesso va al giocatore di livello più basso"
   }
 ]

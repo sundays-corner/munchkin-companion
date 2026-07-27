@@ -1,0 +1,30 @@
+// Shared by the client, which renders the pickers, and the server, which checks
+// what comes back. Keeping one copy is what stops the two from drifting apart
+// and letting an unexpected value through validation.
+
+export const CLASSES = ["Guerriero", "Mago", "Ladro", "Chierico", "Bardo"];
+export const RAZZE = ["Umano", "Elfo", "Halfling", "Nano", "Orco", "Gnomo"];
+
+export const AVATAR_SEEDS = [
+  "warrior",
+  "mage",
+  "rogue",
+  "cleric",
+  "paladin",
+  "ranger",
+  "bard",
+  "druid",
+  "monk",
+  "necromancer",
+  "archer",
+  "shaman",
+];
+
+export const avatarUrl = (seed: string) =>
+  `https://api.dicebear.com/7.x/adventurer/svg?seed=${seed}`;
+
+export const MAX_LEVEL = 10;
+export const MAX_NAME_LENGTH = 30;
+// Gear bonuses stay small in a real game. This is not a rule, only a ceiling
+// that stops someone storing an absurd number.
+export const MAX_EQUIPAGGIAMENTO = 999;

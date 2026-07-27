@@ -17,20 +17,24 @@ const PUBLIC_ORIGIN = Deno.env.get("PUBLIC_ORIGIN") ?? null;
 // A browser rejects a Secure cookie sent over plain HTTP, so this can only be on
 // when the app is actually served over TLS.
 const SECURE_COOKIES = PUBLIC_ORIGIN?.startsWith("https://") ?? false;
-const SESSION_MAX_AGE = Number(Deno.env.get("SESSION_MAX_AGE_DAYS") ?? 30) * 24 * 60 * 60;
+const SESSION_MAX_AGE = Number(Deno.env.get("SESSION_MAX_AGE_DAYS") ?? 30) *
+  24 * 60 * 60;
 
 // Games are disposable; without this they accumulate forever.
-const GAME_TTL_SECONDS = Number(Deno.env.get("GAME_TTL_SECONDS") ?? 24 * 60 * 60);
+const GAME_TTL_SECONDS = Number(
+  Deno.env.get("GAME_TTL_SECONDS") ?? 24 * 60 * 60,
+);
 
 // Only honour X-Forwarded-For when something trustworthy sets it, otherwise a
 // client could spoof the header and dodge the rate limiter.
-const TRUST_PROXY = (Deno.env.get("TRUST_PROXY") ?? "").toLowerCase() === "true";
+const TRUST_PROXY =
+  (Deno.env.get("TRUST_PROXY") ?? "").toLowerCase() === "true";
 const WRITES_PER_MIN = Number(Deno.env.get("RATE_LIMIT_WRITES_PER_MIN") ?? 30);
 const CLAIMS_PER_MIN = Number(Deno.env.get("RATE_LIMIT_CLAIMS_PER_MIN") ?? 10);
 
-// One connection shared by the whole process, opened on first request rather
-// than at import time (so `deno task build` does not need a live database).
-// Opening a client per request leaks sockets until MongoDB stops accepting them.
+// One connection shared by the whole process, opened on first request rather than
+// at import time so `deno task build` does not need a live database. A client per
+// request would leak sockets until MongoDB stopped accepting them.
 let dbPromise: Promise<Database> | null = null;
 const getDb = (): Promise<Database> => {
   if (dbPromise == null) {
@@ -101,7 +105,10 @@ app.use(async (ctx: Context<State>) => {
   if (path.startsWith("/api/") && ctx.req.method !== "GET") {
     const claiming = path === "/api/claimplayer";
     const limit = claiming ? CLAIMS_PER_MIN : WRITES_PER_MIN;
-    if (limit > 0 && overLimit(`${claiming ? "claim" : "write"}:${clientKey(ctx)}`, limit)) {
+    if (
+      limit > 0 &&
+      overLimit(`${claiming ? "claim" : "write"}:${clientKey(ctx)}`, limit)
+    ) {
       return Response.json({ error: "Too many requests, slow down" }, {
         status: 429,
         headers: { "Retry-After": "60" },
@@ -119,7 +126,6 @@ app.use(async (ctx: Context<State>) => {
 
   const response = await ctx.next();
 
-  // Set the cookie for new sessions
   if (!session) {
     setCookie(response.headers, {
       name: "session",

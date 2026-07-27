@@ -15,51 +15,94 @@ import { useSignal } from "@preact/signals";
 import raw_rules from "../static/rule.json" with { type: "json" };
 import type { Game, Player, Rule } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
-import { AbsoluteSection, BattleModel, Classifica, Dice, ParameterEditor, ToolBox, ToolBoxItem, QRCode } from "@/components/GameSubComponents.tsx";
-import { PlayerEditor, PlayerEditorFor, PlayerModel, type PlayerModelInstance } from "@/components/PlayerInterfaces.tsx";
+import {
+  AbsoluteSection,
+  Classifica,
+  Counter,
+  Dice,
+  QRCode,
+  ToolBox,
+  ToolBoxItem,
+} from "@/components/GameSubComponents.tsx";
+import {
+  PlayerEditor,
+  PlayerEditorFor,
+  PlayerModel,
+  type PlayerModelInstance,
+} from "@/components/PlayerInterfaces.tsx";
 import { MutableRef, useEffect, useRef } from "preact/hooks";
 
-const DashboardSection = ({ game, ishost, onlyhost, player, ws }: { game: Game; ishost: boolean; onlyhost: boolean; player: PlayerModelInstance | undefined; ws : MutableRef<WebSocket|null> }) => {
+const DashboardSection = (
+  { game, ishost, onlyhost, player, ws }: {
+    game: Game;
+    ishost: boolean;
+    onlyhost: boolean;
+    player: PlayerModelInstance | undefined;
+    ws: MutableRef<WebSocket | null>;
+  },
+) => {
   const editing = useSignal<string | null>(null);
   const self = player?.player.value.usersessionid;
   // A host that also plays already edits itself above; don't offer a second sheet.
   const others = game.players.filter((p: Player) => p.usersessionid !== self);
-  const target = game.players.find((p: Player) => p.usersessionid === editing.value);
+  const target = game.players.find((p: Player) =>
+    p.usersessionid === editing.value
+  );
 
-  return (<div className="w-full h-full  flex flex-col items-center p-4 gap-4">
-    {!onlyhost && player != undefined && <PlayerEditor playerM={player} code={game.code} ws={ws}/>}
+  return (
+    <div className="w-full h-full  flex flex-col items-center p-4 gap-4">
+      {!onlyhost && player != undefined && (
+        <PlayerEditor playerM={player} code={game.code} ws={ws} />
+      )}
 
-    {ishost && target != undefined && (<>
-      <button type="button" className="btn btn-sm self-start" onClick={() => { editing.value = null; }}>
-        <TbArrowBackUp /> Giocatori
-      </button>
-      <PlayerEditorFor
-        key={target.usersessionid}
-        target={target}
-        code={game.code}
-        ws={ws}
-        canRemove
-        onRemoved={() => { editing.value = null; }}
-      />
-    </>)}
+      {ishost && target != undefined && (
+        <>
+          <button
+            type="button"
+            className="btn btn-sm self-start"
+            onClick={() => {
+              editing.value = null;
+            }}
+          >
+            <TbArrowBackUp /> Giocatori
+          </button>
+          <PlayerEditorFor
+            key={target.usersessionid}
+            target={target}
+            code={game.code}
+            ws={ws}
+            canRemove
+            onRemoved={() => {
+              editing.value = null;
+            }}
+          />
+        </>
+      )}
 
-    {ishost && target == undefined && (
-      <Classifica
-        players={others}
-        title={others.length ? "Modifica un giocatore" : "Giocatori (0)"}
-        onSelect={(p: Player) => { editing.value = p.usersessionid; }}
-      />
-    )}
-  </div>)
+      {ishost && target == undefined && (
+        <Classifica
+          players={others}
+          title={others.length ? "Modifica un giocatore" : "Giocatori (0)"}
+          onSelect={(p: Player) => {
+            editing.value = p.usersessionid;
+          }}
+        />
+      )}
+    </div>
+  );
 };
 
 // More than one player can gang up on a monster, so the side that fights is a
 // selection over the roster rather than just "me".
-const CombatSection = ({game, playerM} : {game : Game, playerM : PlayerModelInstance | undefined}) => {
+const CombatSection = (
+  { game, playerM }: { game: Game; playerM: PlayerModelInstance | undefined },
+) => {
   const self = playerM?.player.value.usersessionid;
   const selected = useSignal<string[]>(self ? [self] : []);
   const teamModifier = useSignal(0);
-  const enemy = new BattleModel({level: 1, oggetti: 0, modificatore: 0});
+  const enemyLevel = useSignal(1);
+  const enemyModifier = useSignal(0);
+  const enemyPower = enemyLevel.value + enemyModifier.value;
 
   const toggle = (id: string) => {
     selected.value = selected.value.includes(id)
@@ -69,13 +112,18 @@ const CombatSection = ({game, playerM} : {game : Game, playerM : PlayerModelInst
 
   // Derived during render (not useComputed) so it always reflects the latest
   // roster: a memoised computed would capture the game from the first render.
-  const team = game.players.filter((p: Player) => selected.value.includes(p.usersessionid));
-  const teamPower = team.reduce((sum: number, p: Player) => sum + p.level + p.equipaggiamento, 0)
-    + teamModifier.value;
+  const team = game.players.filter((p: Player) =>
+    selected.value.includes(p.usersessionid)
+  );
+  const teamPower = team.reduce(
+    (sum: number, p: Player) => sum + p.level + p.equipaggiamento,
+    0,
+  ) +
+    teamModifier.value;
 
-  const color = enemy.totalpower.value === teamPower
+  const color = enemyPower === teamPower
     ? "text-accent"
-    : enemy.totalpower.value > teamPower
+    : enemyPower > teamPower
     ? "text-error"
     : "text-success";
 
@@ -88,9 +136,14 @@ const CombatSection = ({game, playerM} : {game : Game, playerM : PlayerModelInst
           </div>
 
           <div className="flex flex-col gap-1">
-            {game.players.length === 0 && <p className="text-center opacity-60">Nessun giocatore</p>}
+            {game.players.length === 0 && (
+              <p className="text-center opacity-60">Nessun giocatore</p>
+            )}
             {game.players.map((p: Player) => (
-              <label key={p.usersessionid} className="flex items-center gap-2 cursor-pointer">
+              <label
+                key={p.usersessionid}
+                className="flex items-center gap-2 cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   className="checkbox checkbox-sm"
@@ -98,10 +151,14 @@ const CombatSection = ({game, playerM} : {game : Game, playerM : PlayerModelInst
                   onChange={() => toggle(p.usersessionid)}
                 />
                 <div className="avatar">
-                  <div className="w-8 rounded-full"><img src={p.avatar_url} /></div>
+                  <div className="w-8 rounded-full">
+                    <img src={p.avatar_url} />
+                  </div>
                 </div>
                 <span className="grow">{p.name}</span>
-                <span className="text-sm opacity-70">{p.level + p.equipaggiamento}</span>
+                <span className="text-sm opacity-70">
+                  {p.level + p.equipaggiamento}
+                </span>
               </label>
             ))}
           </div>
@@ -109,24 +166,44 @@ const CombatSection = ({game, playerM} : {game : Game, playerM : PlayerModelInst
           <div className="flex items-center justify-center gap-3 mt-3">
             <span>Modificatore</span>
             <div className="join">
-              <button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => { teamModifier.value--; }}>-</button>
-              <span className="btn btn-sm join-item no-animation pointer-events-none">{teamModifier.value}</span>
-              <button type="button" className="btn btn-neutral btn-sm join-item" onClick={() => { teamModifier.value++; }}>+</button>
+              <button
+                type="button"
+                className="btn btn-neutral btn-sm join-item"
+                onClick={() => {
+                  teamModifier.value--;
+                }}
+              >
+                -
+              </button>
+              <span className="btn btn-sm join-item no-animation pointer-events-none">
+                {teamModifier.value}
+              </span>
+              <button
+                type="button"
+                className="btn btn-neutral btn-sm join-item"
+                onClick={() => {
+                  teamModifier.value++;
+                }}
+              >
+                +
+              </button>
             </div>
           </div>
         </div>
 
         <div className={"divider divider-vertical " + color}>
-          <b className="text-2xl">{teamPower}</b> VS <b className="text-2xl">{enemy.totalpower}</b>
+          <b className="text-2xl">{teamPower}</b> VS{" "}
+          <b className="text-2xl">{enemyPower}</b>
         </div>
 
         <div className="card bg-base-300 rounded-box grid grid-cols-2 place-items-center p-4">
           <div className="col-span-2 text-2xl font-semibold">Mostro</div>
-          <ParameterEditor name="Livello" model={enemy} parameter="level"  />
-          <ParameterEditor name="Modificatore" model={enemy} parameter="modificatore" />
+          <Counter name="Livello" value={enemyLevel} />
+          <Counter name="Modificatore" value={enemyModifier} />
         </div>
       </div>
-    </div>);
+    </div>
+  );
 };
 
 const RulesSection = () => {
@@ -137,8 +214,11 @@ const RulesSection = () => {
           <details
             key={rule.id}
             className="collapse collapse-arrow bg-base-100 border border-base-300 mt-4"
-            name={rule.id} >
-            <summary className="collapse-title font-semibold">{rule.icon} {rule.title}</summary>
+            name={rule.id}
+          >
+            <summary className="collapse-title font-semibold">
+              {rule.icon} {rule.title}
+            </summary>
             <div className="collapse-content text-sm">
               <div dangerouslySetInnerHTML={{ __html: rule.content }}></div>
             </div>
@@ -154,21 +234,30 @@ const TABS = [
   { id: "combat", label: "Mostro", icon: <TbSkull /> },
   { id: "rules", label: "Regole", icon: <TbMoodPuzzled /> },
 ] as const;
-export default function GameSection({ game, player, ishost, lanip, origin }: { game: Game, player: Player | undefined, ishost: boolean, lanip: string | null, origin: string | null }) {
+export default function GameSection(
+  { game, player, ishost, lanip, origin }: {
+    game: Game;
+    player: Player | undefined;
+    ishost: boolean;
+    lanip: string | null;
+    origin: string | null;
+  },
+) {
   const active_dock = useSignal<string>(TABS[0].id);
   const showQR = useSignal(false);
   const showDice = useSignal(false);
   const showClassifica = useSignal(false);
   const gameSig = useSignal<Game>(game);
-  let playerM = undefined;
-  if ( player != undefined) { playerM = new PlayerModel(player); }
+  const playerM = player != undefined ? new PlayerModel(player) : undefined;
   const onlyhost = ishost && game.host_only;
 
   // The page scrolls as one document, so switching away from a long tab (Regole)
   // would otherwise leave the next one scrolled past its own, shorter content.
-  useEffect(() => { globalThis.scrollTo(0, 0); }, [active_dock.value]);
+  useEffect(() => {
+    globalThis.scrollTo(0, 0);
+  }, [active_dock.value]);
 
-  const wsref = useRef<WebSocket|null>(null);
+  const wsref = useRef<WebSocket | null>(null);
   useEffect(() => {
     let disposed = false;
 
@@ -176,7 +265,9 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
     // would leave the signal holding a value it had already emitted.
     const updatePlayer = (incoming: Player) => {
       const players = [...gameSig.value.players];
-      const id = players.findIndex((p: Player) => p.usersessionid == incoming.usersessionid);
+      const id = players.findIndex((p: Player) =>
+        p.usersessionid == incoming.usersessionid
+      );
       if (id == -1) return;
       players[id] = incoming;
       gameSig.value = { ...gameSig.value, players };
@@ -189,10 +280,13 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
     const refreshGame = async () => {
       const params = new URLSearchParams({ code: game.code });
       const res = await fetch(`/api/games?${params}`);
-      if (res.status === 404) { globalThis.location.href = "/"; return; }
+      if (res.status === 404) {
+        globalThis.location.href = "/";
+        return;
+      }
       if (!res.ok) return;
       const body = await res.json();
-      if (body.game) { gameSig.value = body.game as Game; }
+      if (body.game) gameSig.value = body.game as Game;
     };
 
     // The Vite dev server cannot forward WebSocket upgrades to Fresh, so under
@@ -210,13 +304,17 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
     };
 
     const protocol = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${protocol}://${location.host}/api/wsgames/${game.code}`);
+    const ws = new WebSocket(
+      `${protocol}://${location.host}/api/wsgames/${game.code}`,
+    );
     wsref.current = ws;
     let opened = false;
 
     // Under Vite the upgrade hangs without ever emitting error or close, so a
     // timeout is the only reliable signal that no socket is coming.
-    const openTimeout = setTimeout(() => { if (!opened) startPolling(); }, 4000);
+    const openTimeout = setTimeout(() => {
+      if (!opened) startPolling();
+    }, 4000);
 
     ws.onopen = () => {
       opened = true;
@@ -224,13 +322,17 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
       stopPolling(); // the socket won, drop the fallback
       // A monitor-only host has no player profile to announce.
       if (player == undefined) return;
-      ws.send(JSON.stringify({type: MessageType.JOIN, player: player}));
+      ws.send(JSON.stringify({ type: MessageType.JOIN, player: player }));
     };
-    ws.onerror = () => { if (!opened) startPolling(); };
-    ws.onclose = () => { if (!opened) startPolling(); };
+    ws.onerror = () => {
+      if (!opened) startPolling();
+    };
+    ws.onclose = () => {
+      if (!opened) startPolling();
+    };
     ws.onmessage = (e) => {
       const message = JSON.parse(e.data);
-      switch(message.type as (MessageType)) {
+      switch (message.type as (MessageType)) {
         case MessageType.JOIN:
           // Re-read the roster rather than appending: the joiner may be a
           // returning player whose old entry must disappear at the same time.
@@ -272,10 +374,28 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
 
   return (
     <div className="flex flex-col min-h-screen w-full">
-      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip} origin={origin} ws={wsref}/></AbsoluteSection>)}
-      {showDice.value && (<AbsoluteSection show={showDice}><Dice/></AbsoluteSection>)}
-      {showClassifica.value && (<AbsoluteSection show={showClassifica}><Classifica players={gameSig.value.players}/></AbsoluteSection>)}
-      
+      {showQR.value && (
+        <AbsoluteSection show={showQR}>
+          <QRCode
+            code={game.code}
+            canDelete={ishost}
+            lanip={lanip}
+            origin={origin}
+            ws={wsref}
+          />
+        </AbsoluteSection>
+      )}
+      {showDice.value && (
+        <AbsoluteSection show={showDice}>
+          <Dice />
+        </AbsoluteSection>
+      )}
+      {showClassifica.value && (
+        <AbsoluteSection show={showClassifica}>
+          <Classifica players={gameSig.value.players} />
+        </AbsoluteSection>
+      )}
+
       <div className="navbar bg-base-300 shadow-sm sticky top-0 z-30">
         <div className="navbar-start">
           <a className="btn btn-link" href="/">
@@ -291,25 +411,52 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
             type="button"
             className="btn btn-link"
             aria-label="Mostra QR"
-            onClick={() => { showQR.value = true; }}>
+            onClick={() => {
+              showQR.value = true;
+            }}
+          >
             <TbQrcode class="h-6 w-auto text-[#7c2808]" />
           </button>
         </div>
       </div>
 
       <main className="flex-1 relative">
-        {active_dock.value === TABS[0].id  && <DashboardSection game={gameSig.value} ishost={ishost} onlyhost={onlyhost} player={playerM} ws={wsref}/>}
-        {active_dock.value === TABS[1].id  && <CombatSection game={gameSig.value} playerM={playerM}/>}
-        {active_dock.value === TABS[2].id  && <RulesSection/> }
+        {active_dock.value === TABS[0].id && (
+          <DashboardSection
+            game={gameSig.value}
+            ishost={ishost}
+            onlyhost={onlyhost}
+            player={playerM}
+            ws={wsref}
+          />
+        )}
+        {active_dock.value === TABS[1].id && (
+          <CombatSection game={gameSig.value} playerM={playerM} />
+        )}
+        {active_dock.value === TABS[2].id && <RulesSection />}
       </main>
 
       {/* Outside <main> so it stays put on every tab instead of scrolling away. */}
       <ToolBox>
-        <ToolBoxItem label="Dado" onClick={() => { showDice.value = true; }}><TbDice /></ToolBoxItem>
-        <ToolBoxItem label="Classifica" onClick={() => { showClassifica.value = true; }}><TbUsersGroup /></ToolBoxItem>
+        <ToolBoxItem
+          label="Dado"
+          onClick={() => {
+            showDice.value = true;
+          }}
+        >
+          <TbDice />
+        </ToolBoxItem>
+        <ToolBoxItem
+          label="Classifica"
+          onClick={() => {
+            showClassifica.value = true;
+          }}
+        >
+          <TbUsersGroup />
+        </ToolBoxItem>
       </ToolBox>
 
-      <div className="dock dock-lg bg-base-300 text-base-content !sticky bottom-0 z-30" >
+      <div className="dock dock-lg bg-base-300 text-base-content !sticky bottom-0 z-30">
         {TABS.map(({ id, label, icon }) => {
           const isActive = active_dock.value === id;
           return (
@@ -317,9 +464,13 @@ export default function GameSection({ game, player, ishost, lanip, origin }: { g
               type="button"
               class={isActive ? "dock-active" : ""}
               key={id}
-              onClick={() => { active_dock.value = id; }} >
+              onClick={() => {
+                active_dock.value = id;
+              }}
+            >
               {icon} <span className="dock-label">{label}</span>
-            </button>);
+            </button>
+          );
         })}
       </div>
     </div>
