@@ -31,11 +31,22 @@ export const handler = define.handlers({
         return; // ignore anything that is not JSON
       }
 
+      const isHost = async () => {
+        const games = ctx.state.db.collection<Game>("games");
+        const game = await games.findOne({ code: code });
+        return game != undefined && game.host_session_id === session;
+      };
+
       switch (message.type as MessageType) {
         case MessageType.JOIN:
         case MessageType.PLAYERCHANGE:
-          // you may only announce changes to your own player
-          if (session !== message?.player?.usersessionid) return;
+          // you may only announce changes to your own player, unless you are the
+          // host, who is allowed to edit everyone
+          if (session !== message?.player?.usersessionid && !(await isHost())) return;
+          break;
+        case MessageType.PLAYERREMOVED:
+          if (message?.usersessionid == null) return;
+          if (!(await isHost())) return;
           break;
         case MessageType.DELETEGAME: {
           // relay only once the game is really gone from the database

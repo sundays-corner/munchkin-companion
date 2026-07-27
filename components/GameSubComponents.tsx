@@ -9,28 +9,42 @@ import { MessageType } from "@/backend/enum.ts";
 import { qrcode } from "@libs/qrcode";
 import { MutableRef } from "preact/hooks";
 
-export function Classifica(props: {players : Player[]}) {
+// `onSelect` turns the rows into buttons; the host uses it to pick whose sheet to edit.
+export function Classifica(props: {players : Player[], onSelect?: (p : Player) => void, title?: string}) {
 	const ranked = [...props.players].sort((a, b) => b.level - a.level);
 	return <div className="flex flex-col gap-2 w-full max-w-md">
-		<h2 className="text-2xl font-semibold text-center">Giocatori ({ranked.length})</h2>
+		<h2 className="text-2xl font-semibold text-center">{props.title ?? `Giocatori (${ranked.length})`}</h2>
 		{ranked.length === 0 && <p className="text-center opacity-60">Nessun giocatore connesso</p>}
-		{ranked.map((player) => (
-			<div key={player.usersessionid} className="flex items-center gap-3 bg-base-200 rounded-box p-2">
+		{ranked.map((player) => {
+			const row = <>
 				<div className="avatar">
 					<div className="w-10 rounded-full"><img src={player.avatar_url} /></div>
 				</div>
-				<span className="font-semibold grow">{player.name}</span>
+				<span className="font-semibold grow text-left">{player.name}</span>
 				<span className="text-sm opacity-70">Pot. {player.level + player.equipaggiamento}</span>
 				<span className="badge badge-neutral">Liv. {player.level}</span>
-			</div>
-		))}
+			</>;
+			return props.onSelect
+				? <button
+						type="button"
+						key={player.usersessionid}
+						className="flex items-center gap-3 bg-base-200 hover:bg-base-300 rounded-box p-2 w-full"
+						onClick={() => props.onSelect?.(player)}>
+						{row}
+					</button>
+				: <div key={player.usersessionid} className="flex items-center gap-3 bg-base-200 rounded-box p-2">
+						{row}
+					</div>;
+		})}
 	</div>
 }
 
+// daisyUI gives .fab a z-index of 999, so the overlay has to clear that or the
+// floating buttons would sit on top of the dialog they opened.
 export function AbsoluteSection(props : {show : Signal<boolean>, children : ComponentChildren}) {
-	return <div className="fixed inset-0 z-40 flex items-center justify-center">
+	return <div className="fixed inset-0 z-[1000] flex items-center justify-center">
 		<div className="absolute inset-0 bg-black opacity-50" onClick={() => props.show.value = false}></div>
-		<div className="blur-none bg-[#fff7ed] p-6 rounded relative z-50">
+		<div className="blur-none bg-[#fff7ed] p-6 rounded relative z-[1001]">
 		{props.children}
 		</div>
 	</div>
@@ -135,12 +149,32 @@ export function ParameterEditor( {name, model, parameter} : {name: string, model
 }
 
 export const ToolBox = (props : {children : ComponentChildren}) => {
+	// Fixed like the navbar and the dock. Sits above the dock (z-30) but below the
+	// modal overlay, and is lifted clear of the dock's height.
 	return (
-		<div className="fab absolute! z-39">
-		<div tabIndex={0} role="button" className="btn btn-lg btn-circle btn-secondary"><TbTools /></div>
-		<div className="fab-close"> Close <span className="btn btn-circle btn-lg btn-error">✕</span></div>
+		<div className="fab fixed! bottom-24 right-4 z-[35]">
+		<div tabIndex={0} role="button" className="btn btn-lg btn-circle btn-secondary" aria-label="Strumenti"><TbTools /></div>
+		<div className="fab-close">
+			<span className="btn btn-circle btn-lg btn-error" aria-label="Chiudi">✕</span>
+		</div>
 
 		{props.children}
 		</div>
 	)
+}
+
+// Icon only: a visible caption next to the button read as part of the control and
+// got tapped. The label stays as the accessible name for screen readers.
+export const ToolBoxItem = (
+	props : {label : string, onClick : () => void, children : ComponentChildren},
+) => {
+	return (
+		<button
+			type="button"
+			className="btn btn-lg btn-circle"
+			aria-label={props.label}
+			onClick={props.onClick}>
+			{props.children}
+		</button>
+	);
 }

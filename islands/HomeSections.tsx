@@ -6,6 +6,7 @@ import {
   TbInfoCircle,
   TbMoodPlus,
   TbSwords,
+  TbUserSearch,
   TbUserShield,
 } from "@preact-icons/tb";
 import { Signal, useSignal } from "@preact/signals";
@@ -71,22 +72,36 @@ const CreateSection = () => {
   );
 };
 
+type RosterEntry = { name: string; avatar_url: string; level: number };
+
 //TODO: ADD error showing
 const JoinSession = (props: {code: string | null }) => {
   const code = useSignal(props.code ?? "");
-  const isNew = useSignal(false);
+  // "code" -> enter the code; "choose" -> new player or reclaim an existing one;
+  // "new" -> the join form; "claim" -> pick yourself out of the roster.
+  const stage = useSignal<"code" | "choose" | "new" | "claim">("code");
   const checking = useSignal(false);
+  const roster = useSignal<RosterEntry[]>([]);
+  const error = useSignal<string | null>(null);
   const player = new PlayerJoinModel({ name: "", sex: "M", imgurl: "" });
 
   // Check the game: if this device is already in it, enter the room directly;
-  // otherwise reveal the player form so a new member can join.
+  // otherwise ask whether this is a new player or a returning one.
   const enterRoom = async () => {
     const param = new URLSearchParams({ code: code.value });
     const response = await fetch(`/api/games?${param}`);
-    if (!response.ok) return;
+    if (!response.ok) {
+      error.value = "Partita non trovata";
+      return;
+    }
     const game = await response.json();
-    if (game.alreadylogged) { globalThis.location.href = `/game?code=${game.code}`; }
-    else { isNew.value = true; }
+    if (game.alreadylogged) {
+      globalThis.location.href = `/game?code=${game.code}`;
+      return;
+    }
+    roster.value = (game.roster ?? []) as RosterEntry[];
+    // Nobody to reclaim yet, so skip straight to the join form.
+    stage.value = roster.value.length ? "choose" : "new";
   };
 
   const addPlayer = async () => {
@@ -98,12 +113,27 @@ const JoinSession = (props: {code: string | null }) => {
     if (response.ok) {
       const game = await response.json();
       globalThis.location.href = `/game?code=${game.code}`;
+    } else {
+      error.value = "Impossibile unirsi alla partita";
     }
   };
 
-  const handleJoin = async () => {
-    if (isNew.value) await addPlayer();
-    else await enterRoom();
+  // Re-attach this device to a player that is already in the game, for when the
+  // automatic re-entry did not recognise it (cleared cookies, new browser, ...).
+  const claim = async (index: number) => {
+    error.value = null;
+    const response = await fetch(`/api/claimplayer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code.value, index }),
+    });
+    if (response.ok) {
+      const game = await response.json();
+      globalThis.location.href = `/game?code=${game.code}`;
+    } else {
+      const body = await response.json().catch(() => ({}));
+      error.value = body.error ?? "Impossibile recuperare il giocatore";
+    }
   };
 
   // Arrived via QR / shared link: skip the code-entry step automatically.
@@ -118,8 +148,52 @@ const JoinSession = (props: {code: string | null }) => {
     return <span className="loading loading-spinner loading-lg"></span>;
   }
 
+  const errorBox = error.value
+    ? <div role="alert" className="alert alert-error"><span>{error.value}</span></div>
+    : null;
+
+  if (stage.value === "choose") {
+    return (<>
+      {errorBox}
+      <p className="text-center">Sei già in questa partita?</p>
+      <button type="button" className="btn btn-neutral btn-wide" onClick={() => { stage.value = "new"; }}>
+        <TbMoodPlus />Sono un nuovo giocatore
+      </button>
+      <button type="button" className="btn btn-wide" onClick={() => { stage.value = "claim"; }}>
+        <TbUserSearch />Sono già in partita
+      </button>
+    </>);
+  }
+
+  if (stage.value === "claim") {
+    return (<>
+      {errorBox}
+      <p className="text-center">Quale giocatore sei?</p>
+      <div className="flex flex-col gap-2 w-full max-w-md">
+        {roster.value.map((p, i) => (
+          <button
+            type="button"
+            key={`${p.name}-${i}`}
+            className="flex items-center gap-3 bg-base-200 hover:bg-base-300 rounded-box p-2 w-full"
+            onClick={() => claim(i)}>
+            <div className="avatar">
+              <div className="w-10 rounded-full"><img src={p.avatar_url} /></div>
+            </div>
+            <span className="font-semibold grow text-left">{p.name}</span>
+            <span className="badge badge-neutral">Liv. {p.level}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn btn-sm" onClick={() => { stage.value = "choose"; }}>
+        <TbArrowBackUp />Indietro
+      </button>
+    </>);
+  }
+
+  const isNew = stage.value === "new";
   return (<>
-    <fieldset className={(isNew.value ? "hidden " : "") + "fieldset"}>
+    {errorBox}
+    <fieldset className={(isNew ? "hidden " : "") + "fieldset"}>
       <legend className="text-center fieldset-legend">Game Code</legend>
       <label className="otp">
       <span></span><span></span><span></span><span></span><span></span><span></span>
@@ -135,9 +209,9 @@ const JoinSession = (props: {code: string | null }) => {
       />
       </label>
     </fieldset>
-    {isNew.value && <JoinPlayerForm player={player}/>}
-    {code.value.length === 6 && 
-      <button type="submit" className="btn btn-neutral" disabled={isNew.value && !player.isValid.value} onClick={handleJoin}><TbMoodPlus/>Unisciti</button>
+    {isNew && <JoinPlayerForm player={player}/>}
+    {code.value.length === 6 &&
+      <button type="submit" className="btn btn-neutral" disabled={isNew && !player.isValid.value} onClick={isNew ? addPlayer : enterRoom}><TbMoodPlus/>Unisciti</button>
     }
   </>);
 };

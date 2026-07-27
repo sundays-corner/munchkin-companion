@@ -3,7 +3,7 @@ import {
   useComputed,
   useSignal,
 } from "@preact/signals";
-import { TbGenderFemale, TbGenderMale, TbMinus, TbPlus, TbUser } from "@preact-icons/tb";
+import { TbGenderFemale, TbGenderMale, TbMinus, TbPencil, TbPlus, TbTrash, TbUser } from "@preact-icons/tb";
 import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { MutableRef } from "preact/hooks";
@@ -25,8 +25,12 @@ const AVATAR_SEEDS = [
 function avatarUrl(seed: string) {
   return `https://api.dicebear.com/7.x/adventurer/svg?seed=${seed}`;
 }
-export function AvatarPicker( { onSelect }: { onSelect: (a: string) => void }) {
-  const selected_seed = useSignal("");
+export function AvatarPicker( { onSelect, current }: { onSelect: (a: string) => void, current?: string }) {
+  // `current` lets the picker open on the avatar a player already has, so editing
+  // mid-game starts from the real state instead of an empty selection.
+  const selected_seed = useSignal(
+    AVATAR_SEEDS.find((s) => avatarUrl(s) === current) ?? "",
+  );
   return (
     <div class="grid grid-cols-4 gap-3 p-2">
       {AVATAR_SEEDS.map((seed) => {
@@ -116,6 +120,9 @@ export const PlayerModel = createModel((init : Player) => {
     setSex(sex : "M" | "F") {
       player.value = { ...player.value, sex: sex };
     },
+    changeName(name: string) {
+      player.value = { ...player.value, name: name };
+    },
     changeAvatar(url: string) {
       player.value = { ...player.value, avatar_url: url };
     },
@@ -150,9 +157,21 @@ const RAZZE = ["Umano", "Elfo", "Halfling", "Nano", "Orco", "Gnomo"];
 const CLASSES = ["Guerriero", "Mago", "Ladro", "Chierico", "Bardo"];
 export type PlayerModelInstance = InstanceType<typeof PlayerModel>;
 
-export function PlayerEditor({playerM, code, ws} : {playerM : PlayerModelInstance, code: string, ws: MutableRef<WebSocket|null>}) {
-  const saving = useSignal(false);
+// Builds the model inside its own component so that a `key` on this element
+// remounts it and picks up a different player: PlayerModel's useSignal keeps the
+// value it was first created with and ignores later init arguments.
+export function PlayerEditorFor(
+  {target, code, ws, canRemove, onRemoved} :
+  {target : Player, code: string, ws: MutableRef<WebSocket|null>, canRemove?: boolean, onRemoved?: () => void},
+) {
+  const model = new PlayerModel(target);
+  return <PlayerEditor playerM={model} code={code} ws={ws} canRemove={canRemove} onRemoved={onRemoved} />;
+}
 
+export function PlayerEditor({playerM, code, ws, canRemove, onRemoved} : {playerM : PlayerModelInstance, code: string, ws: MutableRef<WebSocket|null>, canRemove?: boolean, onRemoved?: () => void}) {
+  const saving = useSignal(false);
+  const editingIdentity = useSignal(false);
+  const removing = useSignal(false);
 
   const save = async () => {
     saving.value = true;
@@ -160,8 +179,24 @@ export function PlayerEditor({playerM, code, ws} : {playerM : PlayerModelInstanc
     // Only tell the other devices once the server actually accepted the change.
     if (ok) {
       ws.current?.send(JSON.stringify({ type: MessageType.PLAYERCHANGE, player: playerM.player.value }));
+      editingIdentity.value = false;
     }
     saving.value = false;
+  };
+
+  const remove = async () => {
+    const target = playerM.player.value;
+    if (!confirm(`Rimuovere ${target.name} dalla partita?`)) return;
+    removing.value = true;
+    const res = await fetch("/api/removeplayer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, usersessionid: target.usersessionid }),
+    });
+    removing.value = false;
+    if (!res.ok) return;
+    ws.current?.send(JSON.stringify({ type: MessageType.PLAYERREMOVED, usersessionid: target.usersessionid }));
+    onRemoved?.();
   };
 
 	return (<>
@@ -179,6 +214,31 @@ export function PlayerEditor({playerM, code, ws} : {playerM : PlayerModelInstanc
         </div>
       </div>
      </div>
+
+    <button
+      type="button"
+      className="btn btn-ghost btn-xs"
+      onClick={() => { editingIdentity.value = !editingIdentity.value; }}>
+      <TbPencil /> {editingIdentity.value ? "Chiudi" : "Nome e aspetto"}
+    </button>
+    {editingIdentity.value && (
+      <div className="flex flex-col items-center gap-2 w-full max-w-xs">
+        <label className="input w-full">
+          <TbUser />
+          <input
+            type="text"
+            value={playerM.player.value.name}
+            placeholder="Es. Barbara la Barbara"
+            maxLength={30}
+            onInput={(e) => playerM.changeName((e.currentTarget as HTMLInputElement).value)}
+          />
+        </label>
+        <AvatarPicker
+          current={playerM.player.value.avatar_url}
+          onSelect={playerM.changeAvatar}
+        />
+      </div>
+    )}
 
     Livello:
     <div className="w-full max-w-xs">
@@ -281,5 +341,14 @@ export function PlayerEditor({playerM, code, ws} : {playerM : PlayerModelInstanc
     <button type="button" className="btn join-item" onClick={() => playerM.cancelChanges()} disabled={!playerM.ischanged.value || saving.value}>Cancella</button>
     <button type="button" className="btn btn-neutral join-item" onClick={save} disabled={!playerM.ischanged.value || saving.value}>{saving.value ? "Salvataggio..." : "Salva"}</button>
   </div>
+  {canRemove && (
+    <button
+      type="button"
+      className="btn btn-error btn-sm mb-2"
+      onClick={remove}
+      disabled={removing.value}>
+      <TbTrash /> {removing.value ? "Rimozione..." : "Rimuovi giocatore"}
+    </button>
+  )}
   </>)
 }
