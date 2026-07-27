@@ -16,7 +16,6 @@
     "@std/http": "jsr:@std/http@^1.1.1",
     "daisyui": "npm:daisyui@^5.6.18",
     "fresh": "jsr:@fresh/core@^2.3.3",
-    "mongodb": "npm:mongodb@6.1.0",
     "preact": "npm:preact@^10.29.1",
     "@preact/signals": "npm:@preact/signals@^2.9.0",
     "@fresh/plugin-vite": "jsr:@fresh/plugin-vite@^1.1.2",

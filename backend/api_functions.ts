@@ -1,5 +1,5 @@
 import { generateUniqueCode } from "@/backend/utils.ts";
-import { Game, Player } from "@/backend/interfaces.ts";
+import { Game, Player } from "@/backend/Interfaces.ts";
 import { State } from "@/utils.ts";
 import { Context } from "fresh";
 import { App } from "fresh";
@@ -27,13 +27,14 @@ export const searchGameByCode = async (ctx : Context<State>) => {
 const createGame = async (ctx: Context<State>) => {
 	const body = await ctx.req.json();
 	if (body == null) {return Response.json({ error: "Missing request body" }, { status: 400 }); }
-	
+	if (!body.onlyhost && !body.name) { return Response.json({ error: "Missing player name" }, { status: 400 }); }
+
 	const games = ctx.state.db.collection<Game>("games");
 	const gamecode = await generateUniqueCode(games);
 	
 	const gameStruct : Game = {
 		code: gamecode,
-		host_only: body.onlyhost,
+		host_only: body.onlyhost === true,
 		host_session_id: ctx.state.session,
 		created_at: new Date(),
 		players: []
@@ -68,10 +69,18 @@ const deleteGame = async (ctx: Context<State>) => {
 	
 	//retrieve from server
 	const games = ctx.state.db.collection<Game>("games");
-	const deleteCount = await games.deleteOne({ code: code }); //TODO: check if you are the session owner
+	const game = await games.findOne({ code: code });
+	if (game == undefined) { return Response.json({ error: "Not found" }, { status: 404 }); }
+
+	//only the host that created the game may end it
+	if (game.host_session_id != ctx.state.session) {
+		return Response.json({ error: "Only the host can end this game" }, { status: 403 });
+	}
+
+	const deleteCount = await games.deleteOne({ code: code });
 	if (deleteCount == 0) { return Response.json({ error: "Not found" }, { status: 404 }); }
-	
-	return Response.json({message : "delete successfully"}, {status: 201});
+
+	return Response.json({message : "delete successfully"});
 }
 
 const AddPlayer = async (ctx: Context<State>) => {
@@ -80,7 +89,9 @@ const AddPlayer = async (ctx: Context<State>) => {
 	
 	const code = body.code;
 	if (code == null) { return Response.json({ error: "Missing game code inside body" }, { status: 400 }); }
-	
+	if (body.player == null) { return Response.json({ error: "Missing player inside body" }, { status: 400 }); }
+	if (!body.player.name) { return Response.json({ error: "Missing player name" }, { status: 400 }); }
+
 	const games = ctx.state.db.collection<Game>("games");
     const game = await games.findOne({ code: code });
 	if (game == undefined) { return Response.json({ error: "Game not found" }, { status: 404 }); }

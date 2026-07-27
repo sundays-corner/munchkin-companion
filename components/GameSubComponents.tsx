@@ -1,6 +1,10 @@
-import { useSignal, createModel, useComputed, Model } from "@preact/signals";
+// The QR code is an SVG this file generates itself from the game code, so the
+// single dangerouslySetInnerHTML below never receives user-supplied markup.
+// deno-lint-ignore-file react-no-danger
+import { useSignal, createModel, useComputed, Signal } from "@preact/signals";
+import type { ComponentChildren } from "preact";
 import { TbDice1, TbDice2, TbDice3, TbDice4, TbDice5, TbDice6, TbMinus, TbPlus, TbTools, TbTrash } from "@preact-icons/tb";
-import type { Player } from "@/backend/interfaces.ts";
+import type { Player } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { qrcode } from "@libs/qrcode";
 import { MutableRef } from "preact/hooks";
@@ -23,7 +27,7 @@ export function Classifica(props: {players : Player[]}) {
 	</div>
 }
 
-export function AbsoluteSection(props : any) {
+export function AbsoluteSection(props : {show : Signal<boolean>, children : ComponentChildren}) {
 	return <div className="fixed inset-0 z-40 flex items-center justify-center">
 		<div className="absolute inset-0 bg-black opacity-50" onClick={() => props.show.value = false}></div>
 		<div className="blur-none bg-[#fff7ed] p-6 rounded relative z-50">
@@ -60,8 +64,12 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean,
 	}
   }
 
+	// SVG built locally by the qrcode library from our own game code, never from user input.
+	const qrSvg = qrcode(`${origin}/?code=${props.code}`, { output: "svg", border: 0, light: "#fff7ed", dark: "#7c2808" })
+		.replace("<svg", `<svg width="${props.size}" height="${props.size}"`);
+
 	return <div  className="flex flex-col items-center justify-center gap-4" >
-	<div style={{}} dangerouslySetInnerHTML={{__html : qrcode(`${origin}/?code=${props.code}`, { output: "svg",  border: 0, light: "#fff7ed", dark: "#7c2808"}).replace("<svg",'<svg width="'+props.size+'" height="'+props.size+'"')}}></div>
+	<div dangerouslySetInnerHTML={{__html : qrSvg}}></div>
 	<div className={(props.canDelete ? "justify-between" : "justify-center") + " flex gap-4 items-center w-full"}>
 		{copied.value ? <p className="text-sm">Copiato</p> : <p className="font-semibold text-2xl text-center" onClick={copy}>{props.code}</p>}
 		{props.canDelete && <button type="button" className="btn btn-active btn-error" onClick={endGame}><TbTrash class="w-6 h-6 text-[#fff7ed]" /></button>}
@@ -112,7 +120,9 @@ export const BattleModel = createModel((init : {level : number, oggetti: number,
 		}
 	};
 });
-export function ParameterEditor( {name, model, parameter} : {name: string, model: Model<any>, parameter: "level" | "oggetti" | "modificatore"} ) {
+export type BattleModelInstance = InstanceType<typeof BattleModel>;
+
+export function ParameterEditor( {name, model, parameter} : {name: string, model: BattleModelInstance, parameter: "level" | "oggetti" | "modificatore"} ) {
 	return (
 	<div className="row-span-4">
 		<p className="text-center">{name}</p>
@@ -124,7 +134,7 @@ export function ParameterEditor( {name, model, parameter} : {name: string, model
 	</div>);
 }
 
-export const ToolBox = (props : any) => {
+export const ToolBox = (props : {children : ComponentChildren}) => {
 	return (
 		<div className="fab absolute! z-39">
 		<div tabIndex={0} role="button" className="btn btn-lg btn-circle btn-secondary"><TbTools /></div>

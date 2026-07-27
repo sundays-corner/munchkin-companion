@@ -3,31 +3,41 @@ import { getLanIp } from "@/backend/utils.ts";
 import GameSection from "@/islands/GameSection.tsx";
 import { Head, HttpError } from "fresh/runtime";
 import { ErrorStatus } from "@std/http/status";
-import { define, State } from "@/utils.ts";
-import { Context } from "fresh";
-import { Player } from "@/backend/Interfaces.ts";
+import { define } from "@/utils.ts";
+import { page } from "fresh";
+import type { Game, Player } from "@/backend/Interfaces.ts";
 
-export default define.page(async function Home(ctx : Context<State>) {
-  const res = await searchGameByCode(ctx);
-  if (!res.ok) { 
-    const responsejson = await res.json();
-    throw new HttpError(res.status as ErrorStatus, responsejson.error);
-  }
+export const handler = define.handlers<{ game: Game; lanip: string | null }>({
+  async GET(ctx) {
+    const res = await searchGameByCode(ctx);
+    if (!res.ok) {
+      const { error } = await res.json();
+      throw new HttpError(res.status as ErrorStatus, error);
+    }
 
-  const responsejson = await res.json();
-  if (!responsejson.alreadylogged) throw new HttpError(403, "not able to access");
-  if (!responsejson.game) throw new HttpError(404, "Game not found");
+    const body = await res.json();
+    if (!body.alreadylogged) throw new HttpError(403, "not able to access");
+    if (!body.game) throw new HttpError(404, "Game not found");
 
-  let player = undefined;
-  const onlyhost = responsejson.game.host_only && responsejson.game.host_session_id == ctx.state.session;
-  if (!onlyhost) {
-    player = responsejson.game.players.find((p : Player) => { if (p.usersessionid == ctx.state.session) return p; });
-  }
+    return page({ game: body.game as Game, lanip: getLanIp() });
+  },
+});
+
+export default define.page<typeof handler>(function GamePage({ data, state }) {
+  const { game, lanip } = data;
+  const ishost = game.host_session_id == state.session;
+  // A monitor-only host has no player profile of its own.
+  const onlyhost = game.host_only && ishost;
+  const player = onlyhost
+    ? undefined
+    : game.players.find((p: Player) => p.usersessionid == state.session);
 
   return (
     <div class="mx-auto min-h-screen flex flex-col items-center">
-      <Head><title>Game Dashboard</title></Head>
-      <GameSection game={responsejson.game} player={player} ishost={responsejson.game.host_session_id == ctx.state.session} lanip={getLanIp()}/>
+      <Head>
+        <title>Game Dashboard</title>
+      </Head>
+      <GameSection game={game} player={player} ishost={ishost} lanip={lanip} />
     </div>
   );
 });

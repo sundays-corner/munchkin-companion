@@ -1,12 +1,10 @@
 import {
   createModel,
-  Model,
   useComputed,
   useSignal,
 } from "@preact/signals";
 import { TbGenderFemale, TbGenderMale, TbMinus, TbPlus, TbUser } from "@preact-icons/tb";
-import { PlayerJoin } from "@/backend/interfaces.ts";
-import type { Player } from "@/backend/Interfaces.ts";
+import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { MutableRef } from "preact/hooks";
 
@@ -75,7 +73,9 @@ export const PlayerJoinModel = createModel((init : PlayerJoin) => {
     },
   };
 });
-export function JoinPlayerForm({ player }: { player: Model<any> }) {
+export type PlayerJoinModelInstance = InstanceType<typeof PlayerJoinModel>;
+
+export function JoinPlayerForm({ player }: { player: PlayerJoinModelInstance }) {
   return (
     <>
       <label className="input">
@@ -93,7 +93,7 @@ export function JoinPlayerForm({ player }: { player: Model<any> }) {
           <input
             type="checkbox"
             onInput={(_e) => {
-              const value = player.playerJoin.sex == "M" ? "F" : "M";
+              const value = player.playerJoin.value.sex == "M" ? "F" : "M";
               player.setSex(value);
             }}
           />
@@ -148,14 +148,19 @@ export const PlayerModel = createModel((init : Player) => {
 });
 const RAZZE = ["Umano", "Elfo", "Halfling", "Nano", "Orco", "Gnomo"];
 const CLASSES = ["Guerriero", "Mago", "Ladro", "Chierico", "Bardo"];
-export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: string, ws: MutableRef<WebSocket|null>}) {
+export type PlayerModelInstance = InstanceType<typeof PlayerModel>;
+
+export function PlayerEditor({playerM, code, ws} : {playerM : PlayerModelInstance, code: string, ws: MutableRef<WebSocket|null>}) {
   const saving = useSignal(false);
 
 
   const save = async () => {
     saving.value = true;
-    await playerM.sendChanges(code);
-    ws.current?.send(JSON.stringify({type: MessageType.PLAYERCHANGE, player :playerM.player}));
+    const ok = await playerM.sendChanges(code);
+    // Only tell the other devices once the server actually accepted the change.
+    if (ok) {
+      ws.current?.send(JSON.stringify({ type: MessageType.PLAYERCHANGE, player: playerM.player.value }));
+    }
     saving.value = false;
   };
 
@@ -237,16 +242,15 @@ export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: 
           className="btn btn-xs mr-1"
           type="checkbox"
           name="classes" 
-          checked={playerM.player.value.classes.find((x : any) => {return x == c})}
+          checked={playerM.player.value.classes.includes(c)}
           aria-label={c}
           onChange={(e) => {
             const checked = (e.target as HTMLInputElement).checked;
             if (checked) {
               playerM.changeClasses([...playerM.player.value.classes, c]);
             } else {
-              playerM.changeClasses(playerM.player.value.classes.filter((x : any) => x !== c));
+              playerM.changeClasses(playerM.player.value.classes.filter((x : string) => x !== c));
             }
-            console.log(playerM.player.value.classes);
           }}
           />); })
       }
@@ -258,16 +262,15 @@ export function PlayerEditor({playerM, code, ws} : {playerM : Model<any>, code: 
         className="btn btn-xs mr-1"
         type="checkbox"
         name="race" 
-        checked={playerM.player.value.races.find((x : any) => {return x == c})}
+        checked={playerM.player.value.races.includes(c)}
         aria-label={c}
         onChange={(e) => {
             const checked = (e.target as HTMLInputElement).checked;
             if (checked) {
               playerM.changeRaces([...playerM.player.value.races, c]);
             } else {
-              playerM.changeRaces(playerM.player.value.races.filter((x : any) => x !== c));
+              playerM.changeRaces(playerM.player.value.races.filter((x : string) => x !== c));
             }
-            console.log(playerM.player.value.races);
           }}
         />); })
       }

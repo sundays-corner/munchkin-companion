@@ -1,29 +1,44 @@
-import { MongoClient } from "https://deno.land/x/mongo@v0.34.0/mod.ts";
+import {
+  Database,
+  MongoClient,
+} from "https://deno.land/x/mongo@v0.34.0/mod.ts";
 import { pushEndpoints } from "@/backend/api_functions.ts";
 import { getCookies, setCookie } from "@std/http";
 import { App, Context, staticFiles } from "fresh";
-import { define, type State } from "./utils.ts";
+import { type State } from "./utils.ts";
+
+const MONGO_URL = Deno.env.get("MONGO_URL") ?? "mongodb://127.0.0.1:27017";
+const MONGO_DB = Deno.env.get("MONGO_DB") ?? "dbmunch";
+
+// One connection shared by the whole process, opened on first request rather
+// than at import time (so `deno task build` does not need a live database).
+// Opening a client per request leaks sockets until MongoDB stops accepting them.
+let dbPromise: Promise<Database> | null = null;
+const getDb = (): Promise<Database> => {
+  if (dbPromise == null) {
+    dbPromise = (async () => {
+      const client = new MongoClient();
+      await client.connect(MONGO_URL);
+      return client.database(MONGO_DB);
+    })().catch((err) => {
+      dbPromise = null; // let the next request retry instead of caching the failure
+      throw err;
+    });
+  }
+  return dbPromise;
+};
 
 export const app = new App<State>();
 app.use(staticFiles());
 
-// this can also be defined via a file. feel free to delete this!
-const exampleLoggerMiddleware = define.middleware((ctx) => {
-  console.log(`${ctx.req.method} ${ctx.req.url}`);
-  return ctx.next();
-});
-app.use(exampleLoggerMiddleware);
-
-
-//Add cookie session
+// Identify the device with a session cookie; every player/host identity hangs off this.
 app.use(async (ctx: Context<State>) => {
   const cookies = getCookies(ctx.req.headers);
   const session = cookies["session"];
   ctx.state.session = session ?? crypto.randomUUID();
-  console.log("Session " + ctx.state.session);
-  
+
   const response = await ctx.next();
-  
+
   // Set the cookie for new sessions
   if (!session) {
     setCookie(response.headers, {
@@ -37,16 +52,11 @@ app.use(async (ctx: Context<State>) => {
   return response;
 });
 
-//Connect to db
+// Hand the shared database to routes and API handlers.
 app.use(async (ctx: Context<State>) => {
-  const client = new MongoClient();
-  
-  await client.connect("mongodb://mongo:27017");
-  ctx.state.db = client.database("dbmunch");
-  
+  ctx.state.db = await getDb();
   return await ctx.next();
 });
-
 
 app.fsRoutes();
 pushEndpoints(app);

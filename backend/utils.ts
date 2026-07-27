@@ -1,5 +1,5 @@
 import { Collection } from "https://deno.land/x/mongo@v0.34.0/mod.ts";
-import { Game } from "@/backend/interfaces.ts";
+import { Game } from "@/backend/Interfaces.ts";
 
 // Best-effort detection of the machine's LAN IPv4 address, so the QR code can
 // point other devices at this host instead of localhost.

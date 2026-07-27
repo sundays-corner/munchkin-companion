@@ -2,39 +2,68 @@ import { define } from "@/utils.ts";
 import type { Game } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
 
-const clients = new Set<WebSocket>();
+// One socket set per game code. A single shared set would broadcast every
+// message to players sitting in other games.
+const rooms = new Map<string, Set<WebSocket>>();
+
 export const handler = define.handlers({
   GET(ctx) {
+    const code = ctx.params.id;
+    if (!code) return new Response("Missing game code", { status: 400 });
+
     const { socket, response } = ctx.upgrade();
+    const session = ctx.state.session;
 
     socket.onopen = () => {
-      clients.add(socket);
+      let room = rooms.get(code);
+      if (room == null) {
+        room = new Set<WebSocket>();
+        rooms.set(code, room);
+      }
+      room.add(socket);
     };
+
     socket.onmessage = async (event) => {
-      const message = JSON.parse(event.data);
-      switch(message.type as (MessageType)) { //controlli di validità più stupidi del mondo
+      let message;
+      try {
+        message = JSON.parse(event.data as string);
+      } catch {
+        return; // ignore anything that is not JSON
+      }
+
+      switch (message.type as MessageType) {
         case MessageType.JOIN:
-          case MessageType.PLAYERCHANGE:
-            if (ctx.state.session !== message?.player?.usersessionid) return; //puoi modificarti solo tu
-            break;
-            case MessageType.DELETEGAME: {
-              if (ctx.params.id === null) return;
-              const games = ctx.state.db.collection<Game>("games");
-              const game = await games.findOne({ code: ctx.params.id });
-              if (game != undefined) { return; }
+        case MessageType.PLAYERCHANGE:
+          // you may only announce changes to your own player
+          if (session !== message?.player?.usersessionid) return;
+          break;
+        case MessageType.DELETEGAME: {
+          // relay only once the game is really gone from the database
+          const games = ctx.state.db.collection<Game>("games");
+          const game = await games.findOne({ code: code });
+          if (game != undefined) return;
           break;
         }
-      } 
-      
-      for (const client of clients) {
+        default:
+          return; // unknown message type
+      }
+
+      const room = rooms.get(code);
+      if (room == null) return;
+      for (const client of room) {
         if (client.readyState === WebSocket.OPEN) {
           client.send(event.data);
         }
       }
     };
+
     socket.onclose = () => {
-      clients.delete(socket);
+      const room = rooms.get(code);
+      if (room == null) return;
+      room.delete(socket);
+      if (room.size === 0) rooms.delete(code);
     };
+
     return response;
   },
 });

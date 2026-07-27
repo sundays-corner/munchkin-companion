@@ -1,0 +1,19 @@
+# Dependencies and build output are produced inside the image, never copied in:
+# host-built artifacts may target a different platform.
+node_modules/
+_fresh/
+vendor/
+
+.git/
+.gitignore
+.env
+.env.*
+.DS_Store
+
+Dockerfile
+.dockerignore
+docker-compose.yml
+start.sh
+README.md
+LICENSE
+.claude/

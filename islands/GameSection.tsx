@@ -1,3 +1,6 @@
+// Rule bodies come from static/rule.json, authored in this repo, so the single
+// dangerouslySetInnerHTML below never receives user-supplied markup.
+// deno-lint-ignore-file react-no-danger
 import {
   TbDice,
   TbDoorExit,
@@ -7,22 +10,22 @@ import {
   TbSwords,
   TbUsersGroup,
 } from "@preact-icons/tb";
-import { useSignal, useComputed, Model } from "@preact/signals";
+import { useSignal, useComputed } from "@preact/signals";
 import raw_rules from "../static/rule.json" with { type: "json" };
-import type { Game, Player, Rule } from "@/backend/interfaces.ts";
+import type { Game, Player, Rule } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { AbsoluteSection, BattleModel, Classifica, Dice, ParameterEditor, ToolBox, QRCode } from "@/components/GameSubComponents.tsx";
-import { PlayerEditor, PlayerModel } from "@/components/PlayerInterfaces.tsx";
+import { PlayerEditor, PlayerModel, type PlayerModelInstance } from "@/components/PlayerInterfaces.tsx";
 import { MutableRef, useEffect, useRef } from "preact/hooks";
 
-const DashboardSection = ({ game, onlyhost, player, ws }: { game: Game; onlyhost: boolean; player: Model<any> | undefined; ws : MutableRef<WebSocket|null> }) => {
+const DashboardSection = ({ game, onlyhost, player, ws }: { game: Game; onlyhost: boolean; player: PlayerModelInstance | undefined; ws : MutableRef<WebSocket|null> }) => {
   return (<div className="w-full h-full  flex flex-col items-center p-4 gap-4">
     {onlyhost && <Classifica players={game.players}/>}
     {!onlyhost && player != undefined && <PlayerEditor playerM={player} code={game.code} ws={ws}/>}
   </div>)
 };
 
-const CombatSection = ({playerM} : {playerM : Model<any> | undefined}) => {
+const CombatSection = ({playerM} : {playerM : PlayerModelInstance | undefined}) => {
   const enemy = new BattleModel({level: 1, oggetti: 0, modificatore: 0});
   const playerB = new BattleModel({level: playerM?.player?.value?.level ?? 0, oggetti: playerM?.player?.value?.equipaggiamento ?? 0, modificatore: 0});
   const color = useComputed(() => {
@@ -89,44 +92,82 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
 
   const wsref = useRef<WebSocket|null>(null);
   useEffect(() => {
+    let disposed = false;
+
+    // Replace the player in a fresh array: mutating gameSig's own array in place
+    // would leave the signal holding a value it had already emitted.
+    const upsertPlayer = (incoming: Player, addIfMissing: boolean) => {
+      const players = [...gameSig.value.players];
+      const id = players.findIndex((p: Player) => p.usersessionid == incoming.usersessionid);
+      if (id != -1) { players[id] = incoming; }
+      else if (addIfMissing) { players.push(incoming); }
+      else { return; }
+      gameSig.value = { ...gameSig.value, players };
+    };
+
+    // The Vite dev server cannot forward WebSocket upgrades to Fresh, so under
+    // `deno task dev` the socket never opens. Fall back to polling so the roster
+    // still updates; the production server (`deno task start`) uses the socket.
+    let poll: ReturnType<typeof setInterval> | undefined;
+    const stopPolling = () => {
+      if (poll == undefined) return;
+      clearInterval(poll);
+      poll = undefined;
+    };
+    const startPolling = () => {
+      if (disposed || poll != undefined) return;
+      poll = setInterval(async () => {
+        const params = new URLSearchParams({ code: game.code });
+        const res = await fetch(`/api/games?${params}`);
+        if (res.status === 404) { globalThis.location.href = "/"; return; }
+        if (!res.ok) return;
+        const body = await res.json();
+        if (body.game) { gameSig.value = body.game as Game; }
+      }, 3000);
+    };
+
     const protocol = location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(`${protocol}://${location.host}/api/wsgames/${game.code}`);
     wsref.current = ws;
-    ws.onopen = () => { 
-      if (game.host_only && player?.usersessionid == game.host_session_id) return;
-      ws.send(JSON.stringify({type: MessageType.JOIN, player: player})); 
+    let opened = false;
+
+    // Under Vite the upgrade hangs without ever emitting error or close, so a
+    // timeout is the only reliable signal that no socket is coming.
+    const openTimeout = setTimeout(() => { if (!opened) startPolling(); }, 4000);
+
+    ws.onopen = () => {
+      opened = true;
+      clearTimeout(openTimeout);
+      stopPolling(); // the socket won, drop the fallback
+      // A monitor-only host has no player profile to announce.
+      if (player == undefined) return;
+      ws.send(JSON.stringify({type: MessageType.JOIN, player: player}));
     };
-    ws.onmessage = (e) => { 
-     const message = JSON.parse(e.data);
+    ws.onerror = () => { if (!opened) startPolling(); };
+    ws.onclose = () => { if (!opened) startPolling(); };
+    ws.onmessage = (e) => {
+      const message = JSON.parse(e.data);
       switch(message.type as (MessageType)) {
-        case MessageType.JOIN: {
+        case MessageType.JOIN:
           if (message.player == null) return;
-          const id = gameSig.value.players.findIndex((p: Player) => {return p.usersessionid == message.player.usersessionid});
-          const pg = gameSig.value.players;
-          if (id != -1) { pg[id] = message.player; }
-          else { pg.push(message.player); }
-          gameSig.value = {
-            ...gameSig.value,
-            players: pg
-          };
+          upsertPlayer(message.player as Player, true);
           break;
-        }
         case MessageType.DELETEGAME:
-          globalThis.location.href = "/"; 
+          globalThis.location.href = "/";
           break;
-        case MessageType.PLAYERCHANGE: {
+        case MessageType.PLAYERCHANGE:
           if (message.player == null) return;
-          const id = gameSig.value.players.findIndex((p: Player) => {return p.usersessionid == message.player.usersessionid});
-          const pg = gameSig.value.players;
-          if (id != -1) { pg[id] = message.player; 
-            gameSig.value = {
-              ...gameSig.value,
-              players: pg
-            };
-          }
+          upsertPlayer(message.player as Player, false);
           break;
-        }
-      } 
+      }
+    };
+
+    return () => {
+      disposed = true;
+      wsref.current = null;
+      clearTimeout(openTimeout);
+      stopPolling();
+      ws.close();
     };
   }, []);
 
