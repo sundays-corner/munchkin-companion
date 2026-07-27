@@ -154,7 +154,7 @@ const TABS = [
   { id: "combat", label: "Mostro", icon: <TbSkull /> },
   { id: "rules", label: "Regole", icon: <TbMoodPuzzled /> },
 ] as const;
-export default function GameSection({ game, player, ishost, lanip }: { game: Game, player: Player | undefined, ishost: boolean, lanip: string | null }) {
+export default function GameSection({ game, player, ishost, lanip, origin }: { game: Game, player: Player | undefined, ishost: boolean, lanip: string | null, origin: string | null }) {
   const active_dock = useSignal<string>(TABS[0].id);
   const showQR = useSignal(false);
   const showDice = useSignal(false);
@@ -272,7 +272,7 @@ export default function GameSection({ game, player, ishost, lanip }: { game: Gam
 
   return (
     <div className="flex flex-col min-h-screen w-full">
-      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip} ws={wsref}/></AbsoluteSection>)}
+      {showQR.value && (<AbsoluteSection show={showQR}><QRCode code={game.code} canDelete={ishost} size="200" lanip={lanip} origin={origin} ws={wsref}/></AbsoluteSection>)}
       {showDice.value && (<AbsoluteSection show={showDice}><Dice/></AbsoluteSection>)}
       {showClassifica.value && (<AbsoluteSection show={showClassifica}><Classifica players={gameSig.value.players}/></AbsoluteSection>)}
       

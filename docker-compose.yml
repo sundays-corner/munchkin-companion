@@ -1,20 +1,56 @@
 services:
   app:
     build: .
+    restart: unless-stopped
+    # Loopback by default: a reverse proxy terminates TLS and is the only thing
+    # that should reach the app directly. Set APP_BIND=0.0.0.0 to expose it on
+    # the LAN instead, when running without a proxy.
     ports:
-      - "8000:8000"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8000}:8000"
     environment:
-      MONGO_URL: mongodb://mongo:27017
+      MONGO_URL: mongodb://${MONGO_USER:-munchkin}:${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}@mongo:27017/?authSource=admin
+      MONGO_DB: ${MONGO_DB:-dbmunch}
+      # Address the QR codes must point at, e.g. https://munchkin.example.com
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      # Only enable behind a proxy you control: it makes the app believe
+      # X-Forwarded-For, which a client can otherwise spoof to dodge the limiter.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      GAME_TTL_SECONDS: ${GAME_TTL_SECONDS:-86400}
+      SESSION_MAX_AGE_DAYS: ${SESSION_MAX_AGE_DAYS:-30}
+      RATE_LIMIT_WRITES_PER_MIN: ${RATE_LIMIT_WRITES_PER_MIN:-30}
+      RATE_LIMIT_CLAIMS_PER_MIN: ${RATE_LIMIT_CLAIMS_PER_MIN:-10}
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
 
   mongo:
-    image: mongo:7
+    # 4.4 is the last release that runs on ARMv8-A (Raspberry Pi 4 and older).
+    # MongoDB 5.0+ needs ARMv8.2-A and dies with an illegal instruction there.
+    # On a Pi 5, x86, or Apple Silicon, set MONGO_IMAGE_TAG=7 for a supported release.
+    image: mongo:${MONGO_IMAGE_TAG:-4.4}
     restart: unless-stopped
+    # Loopback only. Publishing this as "27017:27017" would put the database on
+    # the network; the app container reaches it over the compose network anyway,
+    # and the host binding exists so local development can use it too.
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-munchkin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
+    volumes:
+      # Without this the games disappear whenever the container is recreated.
+      - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      # 4.4 ships the legacy `mongo` shell, 5.0+ ships `mongosh`. Try both so the
+      # same file works whichever tag is pinned.
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval 'db.adminCommand("ping")' ||
+          mongo --quiet --eval 'db.adminCommand("ping")'
       interval: 5s
       timeout: 5s
       retries: 10
+
+volumes:
+  mongo_data:

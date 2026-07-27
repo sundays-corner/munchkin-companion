@@ -38,9 +38,12 @@ the QR code resolves to your machine's LAN IP.
 ### dev vs prod
 
 ```bash
-./start.sh          # dev: Vite, hot reload, port 5173
-./start.sh prod     # prod: builds first, then serves on port 8000
+./start.sh               # dev: Vite, hot reload, port 5173
+./start.sh prod          # prod: builds first, then serves on port 8000
+./start.sh prod 9912     # either mode accepts a port as the second argument
 ```
+
+For the containerised deployment the published port is `APP_PORT` instead.
 
 **Live updates between devices only work in `prod`.** The Vite dev server passes
 requests through Node middleware, which never sees WebSocket upgrades, so
@@ -69,16 +72,96 @@ deployment, not dev.
 
 ### Configuration
 
-| Variable    | Default                     | Purpose                                                                                                       |
-| ----------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `MONGO_URL` | `mongodb://127.0.0.1:27017` | MongoDB connection string. `docker-compose.yml` sets it to `mongodb://mongo:27017` for the containerised app. |
-| `MONGO_DB`  | `dbmunch`                   | Database name.                                                                                                |
+Copy `.env.example` to `.env` (`./start.sh` writes one with generated MongoDB
+credentials on first run). `.env` is gitignored.
+
+| Variable                    | Default                     | Purpose                                                                                                   |
+| --------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `MONGO_USER`                | `munchkin`                  | MongoDB user. Compose creates it on first start.                                                          |
+| `MONGO_PASSWORD`            | —                           | **Required.** Compose refuses to start without it, so the database is never left open.                    |
+| `MONGO_URL`                 | `mongodb://127.0.0.1:27017` | Connection string. Compose builds an authenticated one for the container.                                 |
+| `MONGO_DB`                  | `dbmunch`                   | Database name.                                                                                            |
+| `MONGO_IMAGE_TAG`           | `4.4`                       | MongoDB image tag. `4.4` for Raspberry Pi 4 and older; use `7` on a Pi 5, x86, or Apple Silicon.          |
+| `APP_BIND`                  | `127.0.0.1`                 | Host interface the app is published on. `0.0.0.0` exposes it on the LAN, for running without a proxy.     |
+| `APP_PORT`                  | `8000`                      | Host port the container is published on.                                                                  |
+| `PUBLIC_ORIGIN`             | _(empty)_                   | Address players reach the app at, e.g. `https://munchkin.example.com`. **Leave empty for LAN play.**      |
+| `TRUST_PROXY`               | `false`                     | Trust `X-Forwarded-For` for rate limiting. Only enable behind a proxy you control — clients can spoof it. |
+| `GAME_TTL_SECONDS`          | `86400`                     | MongoDB deletes a game this long after it was created.                                                    |
+| `SESSION_MAX_AGE_DAYS`      | `30`                        | How long a device stays recognised as its player.                                                         |
+| `RATE_LIMIT_WRITES_PER_MIN` | `30`                        | Per-IP cap on write endpoints. `0` disables.                                                              |
+| `RATE_LIMIT_CLAIMS_PER_MIN` | `10`                        | Stricter per-IP cap on `/api/claimplayer`, which is the code-guessing target.                             |
 
 ### Checks
 
 ```bash
 deno task check   # deno fmt --check, deno lint, deno check
 ```
+
+## Hosting it permanently
+
+The same build serves both LAN and hosted play; `PUBLIC_ORIGIN` is what switches
+it. With it unset the QR code is built from the machine's detected LAN IP. Set
+it, and the QR uses that address instead — necessary on a server, where the
+detected address is the server's own private one and nobody scanning could reach
+it.
+
+```bash
+cp .env.example .env       # set MONGO_PASSWORD and PUBLIC_ORIGIN
+docker compose up -d --build
+```
+
+Compose publishes the app on `127.0.0.1:8000` only, so put a TLS-terminating
+reverse proxy in front of it. With Caddy that is one line:
+
+```
+munchkin.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+Caddy handles the certificate and forwards WebSocket upgrades unchanged, which
+the live sync needs. Set `TRUST_PROXY=true` once a proxy is in place, otherwise
+every client looks like the proxy to the rate limiter.
+
+### Raspberry Pi
+
+`MONGO_IMAGE_TAG` defaults to **4.4**, which is what a **Pi 4** needs: MongoDB
+5.0+ requires the ARMv8.2-A microarchitecture and the Pi 4's Cortex-A72 does not
+provide it, so `mongo:7` pulls fine and then dies with an illegal instruction.
+4.4 is the last release that runs there.
+
+On a **Pi 5**, x86, or Apple Silicon, set `MONGO_IMAGE_TAG=7` for a currently
+supported release. 4.4 reached end of life in February 2024 and receives no
+security fixes; it is acceptable here because MongoDB is bound to loopback,
+requires authentication, and is only reachable by the app.
+
+Note that MongoDB cannot open a data directory written by a newer release, so
+switching from 7 down to 4.4 needs a fresh volume (`docker compose down -v`).
+
+### Enabling auth on an existing database
+
+`MONGO_INITDB_ROOT_*` only takes effect on an empty data directory, so a volume
+created before authentication was enabled has no user and will reject the app
+with `Authentication failed`. Create the user once, without losing data —
+MongoDB's localhost exception allows exactly this when no users exist yet:
+
+```bash
+docker exec -it <mongo-container> mongosh --quiet --eval '
+  db.getSiblingDB("admin").createUser({
+    user: "munchkin", pwd: "<your MONGO_PASSWORD>",
+    roles: [{ role: "root", db: "admin" }]
+  })'
+```
+
+### What this setup does not cover
+
+- **One instance only.** WebSocket rooms live in process memory, so a second
+  replica would not share them. Restarting drops sockets; clients fall back to
+  polling and recover.
+- **Anyone with a game code can reclaim a player**, taking the seat from whoever
+  held it. That is intended for a group of friends, not for strangers.
+- Avatars are fetched from `api.dicebear.com`, so player images need outbound
+  internet on the device viewing them.
 
 ## How it works
 

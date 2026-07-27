@@ -50,7 +50,7 @@ export function AbsoluteSection(props : {show : Signal<boolean>, children : Comp
 	</div>
 }
 
-export function QRCode(props : {code: string, size : string, canDelete: boolean, lanip?: string | null, ws : MutableRef<WebSocket|null> }) {
+export function QRCode(props : {code: string, size : string, canDelete: boolean, lanip?: string | null, origin?: string | null, ws : MutableRef<WebSocket|null> }) {
 	const copied = useSignal(false);
 
   function copy() {
@@ -60,13 +60,20 @@ export function QRCode(props : {code: string, size : string, canDelete: boolean,
 		});
 	}
 
-  // Point other devices at the host's LAN IP (detected server-side), keeping the
-  // current protocol/port. Falls back to whatever the page was opened with.
+  // Pick the address another device can actually reach, in order:
+  //  1. the configured public origin, when the app is hosted somewhere fixed
+  //  2. the address this browser used - reachable by definition, and the only
+  //     correct answer when the server is in a container, whose own detected
+  //     address is a docker network one that nobody outside can route to
+  //  3. the server-detected LAN IP, for when the page was opened on localhost
   const loc = typeof globalThis !== "undefined" ? globalThis.location : undefined;
   const proto = loc?.protocol ?? "http:";
   const port = loc?.port ? `:${loc.port}` : "";
-  const host = props.lanip ?? loc?.hostname ?? "localhost";
-  const origin = `${proto}//${host}${port}`;
+  const seenHost = loc?.hostname;
+  const isLoopback = seenHost == null || seenHost === "localhost" ||
+    seenHost === "127.0.0.1" || seenHost === "[::1]" || seenHost === "::1";
+  const host = (isLoopback ? props.lanip ?? seenHost : seenHost) ?? "localhost";
+  const origin = props.origin ?? `${proto}//${host}${port}`;
 
   async function endGame() {
     if (!confirm("Terminare la partita per tutti i giocatori?")) return;
