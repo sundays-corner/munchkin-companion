@@ -102,3 +102,16 @@ export const MAX_NAME_LENGTH = 30;
 // Gear bonuses stay small in a real game. This is not a rule, only a ceiling
 // that stops someone storing an absurd number.
 export const MAX_EQUIPAGGIAMENTO = 999;
+
+export const MAX_CARDS = 40;
+export const MAX_CARD_NAME_LENGTH = 40;
+export const MAX_CARD_NOTE_LENGTH = 200;
+export const MAX_CARD_MODIFIER = 99;
+
+// Power as the table sees it: level, manual gear bonus, and every card on the
+// table. One place so the roster, combat and profile always agree.
+export const cardsModifier = (p: { cards?: { modifier: number }[] }) =>
+  (p.cards ?? []).reduce((sum, c) => sum + c.modifier, 0);
+export const playerPower = (
+  p: { level: number; equipaggiamento: number; cards?: { modifier: number }[] },
+) => p.level + p.equipaggiamento + cardsModifier(p);

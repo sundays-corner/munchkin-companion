@@ -15,7 +15,8 @@ import {
   TbTools,
   TbTrash,
 } from "@preact-icons/tb";
-import type { Player } from "@/backend/Interfaces.ts";
+import type { Card, Player } from "@/backend/Interfaces.ts";
+import { cardsModifier, playerPower } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { qrcode } from "@libs/qrcode";
 import { MutableRef } from "preact/hooks";
@@ -43,7 +44,7 @@ export function Classifica(
             </div>
             <span className="font-semibold grow text-left">{player.name}</span>
             <span className="text-sm opacity-70">
-              Pot. {player.level + player.equipaggiamento}
+              Pot. {playerPower(player)}
             </span>
             <span className="badge badge-neutral">Liv. {player.level}</span>
           </>
@@ -283,3 +284,89 @@ export const ToolBoxItem = (
     </button>
   );
 };
+
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+// Every card on the table with its modifier and effect note, plus the running
+// totals of what helps and what hurts.
+export function CardList(
+  { cards, onRemove }: { cards: Card[]; onRemove?: (id: string) => void },
+) {
+  const plus = cards.filter((c) => c.modifier > 0)
+    .reduce((s, c) => s + c.modifier, 0);
+  const minus = cards.filter((c) => c.modifier < 0)
+    .reduce((s, c) => s + c.modifier, 0);
+  if (cards.length === 0) {
+    return <p className="text-sm opacity-60">Nessuna carta in tavola</p>;
+  }
+  return (
+    <div className="flex flex-col gap-1 w-full">
+      {cards.map((c) => (
+        <div
+          key={c.id}
+          className="flex items-start gap-2 bg-base-100 rounded-box p-2"
+        >
+          <span
+            className={"badge " +
+              (c.modifier > 0
+                ? "badge-success"
+                : c.modifier < 0
+                ? "badge-error"
+                : "badge-ghost")}
+          >
+            {signed(c.modifier)}
+          </span>
+          <div className="grow text-left">
+            <div className="font-semibold">{c.name}</div>
+            {c.note !== "" && <div className="text-xs opacity-70">{c.note}</div>}
+          </div>
+          {onRemove && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              aria-label={`Rimuovi ${c.name}`}
+              onClick={() => onRemove(c.id)}
+            >
+              <TbTrash />
+            </button>
+          )}
+        </div>
+      ))}
+      <p className="text-sm text-right">
+        Effetti: <b className="text-success">{signed(plus)}</b> /{" "}
+        <b className="text-error">{signed(minus)}</b> ={" "}
+        <b>{signed(plus + minus)}</b>
+      </p>
+    </div>
+  );
+}
+
+// What each player has on the table, so everyone can read the others' cards.
+export function TableSection({ players }: { players: Player[] }) {
+  return (
+    <div className="flex flex-col items-center gap-3 p-4 w-full">
+      <h2 className="text-2xl font-semibold">Carte in tavola</h2>
+      {players.length === 0 && <p className="opacity-60">Nessun giocatore</p>}
+      {players.map((p) => (
+        <div
+          key={p.usersessionid}
+          className="card bg-base-300 rounded-box p-3 w-full max-w-md gap-2"
+        >
+          <div className="flex items-center gap-3">
+            <div className="avatar">
+              <div className="w-10 rounded-full">
+                <img src={p.avatar_url} />
+              </div>
+            </div>
+            <span className="font-semibold grow">{p.name}</span>
+            <span className="text-sm opacity-70">
+              Liv. {p.level} + Eq. {p.equipaggiamento} + Carte{" "}
+              {signed(cardsModifier(p))} = <b>{playerPower(p)}</b>
+            </span>
+          </div>
+          <CardList cards={p.cards ?? []} />
+        </div>
+      ))}
+    </div>
+  );
+}

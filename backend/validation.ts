@@ -1,7 +1,11 @@
-import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
+import type { Card, Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import {
   parseAvatar,
   CLASSES,
+  MAX_CARD_MODIFIER,
+  MAX_CARD_NAME_LENGTH,
+  MAX_CARD_NOTE_LENGTH,
+  MAX_CARDS,
   MAX_EQUIPAGGIAMENTO,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
@@ -22,6 +26,7 @@ export type PlayerFields = Pick<
   | "classes"
   | "races"
   | "equipaggiamento"
+  | "cards"
 >;
 
 const cleanName = (value: unknown): string | null => {
@@ -57,6 +62,31 @@ const cleanSex = (value: unknown): "M" | "F" | null =>
 // this, `avatar_url` is an arbitrary URL that every other player's browser would fetch.
 const cleanAvatar = (value: unknown): string | null =>
   parseAvatar(value) != null ? value as string : null;
+
+const cleanCards = (value: unknown): Card[] | null => {
+  if (!Array.isArray(value) || value.length > MAX_CARDS) return null;
+  const out: Card[] = [];
+  const ids = new Set<string>();
+  for (const item of value) {
+    if (item == null || typeof item != "object") return null;
+    const c = item as Record<string, unknown>;
+    if (typeof c.id != "string" || c.id.length < 1 || c.id.length > 40) {
+      return null;
+    }
+    if (ids.has(c.id)) return null;
+    ids.add(c.id);
+    if (typeof c.name != "string") return null;
+    const name = c.name.trim();
+    if (name.length < 1 || name.length > MAX_CARD_NAME_LENGTH) return null;
+    if (typeof c.note != "string" || c.note.length > MAX_CARD_NOTE_LENGTH) {
+      return null;
+    }
+    const modifier = wholeNumber(c.modifier, -MAX_CARD_MODIFIER, MAX_CARD_MODIFIER);
+    if (modifier == null) return null;
+    out.push({ id: c.id, name, modifier, note: c.note.trim() });
+  }
+  return out;
+};
 
 // Returns the cleaned fields, or a message naming the first problem found.
 export const validatePlayerFields = (input: unknown): PlayerFields | string => {
@@ -94,7 +124,21 @@ export const validatePlayerFields = (input: unknown): PlayerFields | string => {
   const races = fromList(p.races, RAZZE);
   if (races == null) return "races contains an unknown value";
 
-  return { name, sex, avatar_url, level, classes, races, equipaggiamento };
+  const cards = cleanCards(p.cards ?? []);
+  if (cards == null) {
+    return `cards must be at most ${MAX_CARDS} cards with a name, a note and a modifier between -${MAX_CARD_MODIFIER} and ${MAX_CARD_MODIFIER}`;
+  }
+
+  return {
+    name,
+    sex,
+    avatar_url,
+    level,
+    classes,
+    races,
+    equipaggiamento,
+    cards,
+  };
 };
 
 // The join form sends only these three; the rest of the player is server-set.

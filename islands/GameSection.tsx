@@ -3,6 +3,7 @@
 // deno-lint-ignore-file react-no-danger
 import {
   TbArrowBackUp,
+  TbCards,
   TbDice,
   TbDoorExit,
   TbMoodPuzzled,
@@ -15,11 +16,13 @@ import { useSignal } from "@preact/signals";
 import raw_rules from "../static/rule.json" with { type: "json" };
 import type { Game, Player, Rule } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
+import { playerPower } from "@/backend/constants.ts";
 import {
   AbsoluteSection,
   Classifica,
   Counter,
   Dice,
+  TableSection,
   QRCode,
   ToolBox,
   ToolBoxItem,
@@ -116,7 +119,7 @@ const CombatSection = (
     selected.value.includes(p.usersessionid)
   );
   const teamPower = team.reduce(
-    (sum: number, p: Player) => sum + p.level + p.equipaggiamento,
+    (sum: number, p: Player) => sum + playerPower(p),
     0,
   ) +
     teamModifier.value;
@@ -157,7 +160,7 @@ const CombatSection = (
                 </div>
                 <span className="grow">{p.name}</span>
                 <span className="text-sm opacity-70">
-                  {p.level + p.equipaggiamento}
+                  {playerPower(p)}
                 </span>
               </label>
             ))}
@@ -232,6 +235,7 @@ const RulesSection = () => {
 const TABS = [
   { id: "dashboard", label: "Partita", icon: <TbSwords /> },
   { id: "combat", label: "Mostro", icon: <TbSkull /> },
+  { id: "table", label: "Tavolo", icon: <TbCards /> },
   { id: "rules", label: "Regole", icon: <TbMoodPuzzled /> },
 ] as const;
 export default function GameSection(
@@ -431,7 +435,10 @@ export default function GameSection(
         {active_dock.value === TABS[1].id && (
           <CombatSection game={gameSig.value} playerM={playerM} />
         )}
-        {active_dock.value === TABS[2].id && <RulesSection />}
+        {active_dock.value === TABS[2].id && (
+          <TableSection players={gameSig.value.players} />
+        )}
+        {active_dock.value === TABS[3].id && <RulesSection />}
       </main>
 
       {/* Outside <main> so it stays put on every tab instead of scrolling away. */}
