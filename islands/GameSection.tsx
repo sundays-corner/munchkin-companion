@@ -324,12 +324,10 @@ export default function GameSection(
       if (player == undefined) return;
       ws.send(JSON.stringify({ type: MessageType.JOIN, player: player }));
     };
-    ws.onerror = () => {
-      if (!opened) startPolling();
-    };
-    ws.onclose = () => {
-      if (!opened) startPolling();
-    };
+    // Also after the socket was open: if it drops later (phone sleep, network
+    // change) the roster must keep updating on its own, so poll from then on.
+    ws.onerror = () => startPolling();
+    ws.onclose = () => startPolling();
     ws.onmessage = (e) => {
       const message = JSON.parse(e.data);
       switch (message.type as (MessageType)) {
