@@ -18,18 +18,6 @@ export const AVATAR_SEEDS = [
   "necromancer",
   "archer",
   "shaman",
-  "barbarian",
-  "sorcerer",
-  "warlock",
-  "knight",
-  "assassin",
-  "alchemist",
-  "pirate",
-  "samurai",
-  "wizard",
-  "gladiator",
-  "witch",
-  "hunter",
 ];
 
 const AVATAR_BASE = "https://api.dicebear.com/7.x/adventurer/svg";
