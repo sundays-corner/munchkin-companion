@@ -9,6 +9,7 @@ interface Player {
   classes: string[];
   races: string[];
   equipaggiamento: number;
+  oro: number; // money; older games have none, treated as 0
   updated_at: Date;
 }
 

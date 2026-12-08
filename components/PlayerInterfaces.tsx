@@ -365,6 +365,35 @@ export function PlayerEditor(
         </div>
       </div>
 
+      <div className="text-center">
+        <p>Oro:</p>
+        <p className="text-3xl font-extrabold">
+          {playerM.player.value.oro ?? 0}
+        </p>
+        <div className="join pt-3 flex justify-center">
+          <button
+            type="button"
+            className="btn btn-neutral btn-sm join-item"
+            aria-label="Meno oro"
+            onClick={() =>
+              playerM.edit({
+                oro: Math.max(0, (playerM.player.value.oro ?? 0) - 1),
+              })}
+          >
+            <TbMinus />
+          </button>
+          <button
+            type="button"
+            className="btn btn-neutral btn-sm join-item"
+            aria-label="Più oro"
+            onClick={() =>
+              playerM.edit({ oro: (playerM.player.value.oro ?? 0) + 1 })}
+          >
+            <TbPlus />
+          </button>
+        </div>
+      </div>
+
       <TagPicker
         className="mt-6"
         options={CLASSES}

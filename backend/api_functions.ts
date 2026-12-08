@@ -64,6 +64,7 @@ const newPlayer = (session: string, join: PlayerJoin): Player => ({
   classes: [],
   races: [],
   equipaggiamento: 0,
+  oro: 0,
   updated_at: new Date(),
 });
 

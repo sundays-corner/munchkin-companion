@@ -28,3 +28,4 @@ export const MAX_NAME_LENGTH = 30;
 // Gear bonuses stay small in a real game. This is not a rule, only a ceiling
 // that stops someone storing an absurd number.
 export const MAX_EQUIPAGGIAMENTO = 999;
+export const MAX_ORO = 99999;
