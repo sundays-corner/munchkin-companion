@@ -25,7 +25,9 @@ import { MutableRef } from "preact/hooks";
 export function Classifica(
   props: { players: Player[]; onSelect?: (p: Player) => void; title?: string },
 ) {
-  const ranked = [...props.players].sort((a, b) => b.level - a.level);
+  const ranked = [...props.players].sort((a, b) =>
+    b.level - a.level || playerPower(b) - playerPower(a)
+  );
   return (
     <div className="flex flex-col gap-2 w-full max-w-md">
       <h2 className="text-2xl font-semibold text-center">
