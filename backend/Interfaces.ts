@@ -1,5 +1,14 @@
 import { ObjectId } from "https://deno.land/x/mongo@v0.34.0/deps.ts";
 
+// A card a player has put on the table: what it is, what it adds to (or takes
+// from) their power, and a short note on its effect for the other players.
+interface Card {
+  id: string;
+  name: string;
+  modifier: number;
+  note: string;
+}
+
 interface Player {
   usersessionid: string;
   name: string;
@@ -9,6 +18,7 @@ interface Player {
   classes: string[];
   races: string[];
   equipaggiamento: number;
+  cards?: Card[]; // missing on games saved before cards existed
   updated_at: Date;
 }
 
@@ -34,4 +44,4 @@ interface Rule {
   content: string;
 }
 
-export type { Game, Player, PlayerJoin, Rule };
+export type { Card, Game, Player, PlayerJoin, Rule };

@@ -8,19 +8,25 @@ import {
   TbTrash,
   TbUser,
 } from "@preact-icons/tb";
-import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
+import type { Card, Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import {
   AVATAR_OPTIONS,
   AVATAR_SEEDS,
   type AvatarOptionName,
   avatarUrl,
   CLASSES,
+  MAX_CARD_MODIFIER,
+  MAX_CARD_NAME_LENGTH,
+  MAX_CARD_NOTE_LENGTH,
+  MAX_CARDS,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
   parseAvatar,
+  playerPower,
   RAZZE,
 } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
+import { CardList } from "@/components/GameSubComponents.tsx";
 import { MutableRef, useEffect, useRef } from "preact/hooks";
 
 const PART_LABELS: Record<AvatarOptionName, string> = {
@@ -203,6 +209,90 @@ function TagPicker(
   );
 }
 
+// Lets a player put cards on the table: each has a name, a +/- modifier and a
+// short effect note. Changes go through the same autosave as the rest.
+function CardsEditor(
+  { cards, onChange }: { cards: Card[]; onChange: (c: Card[]) => void },
+) {
+  const name = useSignal("");
+  const modifier = useSignal(0);
+  const note = useSignal("");
+  const canAdd = name.value.trim() !== "" && cards.length < MAX_CARDS;
+  const add = () => {
+    if (!canAdd) return;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    onChange([...cards, {
+      id,
+      name: name.value.trim(),
+      modifier: modifier.value,
+      note: note.value.trim(),
+    }]);
+    name.value = "";
+    modifier.value = 0;
+    note.value = "";
+  };
+  return (
+    <div className="flex flex-col items-center gap-2 w-full max-w-xs">
+      <h3 className="font-semibold">Carte in tavola</h3>
+      <CardList
+        cards={cards}
+        onRemove={(id) => onChange(cards.filter((c) => c.id !== id))}
+      />
+      <input
+        type="text"
+        className="input input-sm w-full"
+        placeholder="Nome della carta"
+        maxLength={MAX_CARD_NAME_LENGTH}
+        value={name.value}
+        onInput={(e) => {
+          name.value = (e.currentTarget as HTMLInputElement).value;
+        }}
+      />
+      <input
+        type="text"
+        className="input input-sm w-full"
+        placeholder="Effetto (facoltativo)"
+        maxLength={MAX_CARD_NOTE_LENGTH}
+        value={note.value}
+        onInput={(e) => {
+          note.value = (e.currentTarget as HTMLInputElement).value;
+        }}
+      />
+      <div className="join">
+        <button
+          type="button"
+          className="btn btn-neutral btn-sm join-item"
+          onClick={() => {
+            modifier.value = Math.max(-MAX_CARD_MODIFIER, modifier.value - 1);
+          }}
+        >
+          <TbMinus />
+        </button>
+        <span className="btn btn-sm join-item no-animation pointer-events-none">
+          {modifier.value > 0 ? `+${modifier.value}` : modifier.value}
+        </span>
+        <button
+          type="button"
+          className="btn btn-neutral btn-sm join-item"
+          onClick={() => {
+            modifier.value = Math.min(MAX_CARD_MODIFIER, modifier.value + 1);
+          }}
+        >
+          <TbPlus />
+        </button>
+      </div>
+      <button
+        type="button"
+        className="btn btn-sm btn-neutral"
+        disabled={!canAdd}
+        onClick={add}
+      >
+        Metti in tavola
+      </button>
+    </div>
+  );
+}
+
 // Builds the model inside its own component so that a `key` on this element
 // remounts it and picks up a different player: PlayerModel's useSignal keeps the
 // value it was first created with and ignores later init arguments.
@@ -302,7 +392,7 @@ export function PlayerEditor(
         <div className="stat">
           <div className="stat-title">Totale Potenza</div>
           <div className="stat-value text-center">
-            {playerM.player.value.equipaggiamento + playerM.player.value.level}
+            {playerPower(playerM.player.value)}
           </div>
         </div>
         <div className="stat text-secondary">
@@ -433,6 +523,11 @@ export function PlayerEditor(
         options={RAZZE}
         selected={playerM.player.value.races}
         onChange={(races) => playerM.edit({ races })}
+      />
+
+      <CardsEditor
+        cards={playerM.player.value.cards ?? []}
+        onChange={(cards) => playerM.edit({ cards })}
       />
 
       <div className="grow"></div>
