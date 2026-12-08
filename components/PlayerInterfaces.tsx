@@ -26,7 +26,7 @@ export function AvatarPicker(
   { onSelect, current }: { onSelect: (a: string) => void; current: string },
 ) {
   return (
-    <div class="grid grid-cols-4 gap-3 p-2">
+    <div class="grid grid-cols-4 gap-3 p-2 max-h-80 overflow-y-auto">
       {AVATAR_SEEDS.map((seed) => {
         const url = avatarUrl(seed);
         return (

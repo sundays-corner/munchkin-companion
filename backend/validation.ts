@@ -56,7 +56,7 @@ const fromList = (value: unknown, allowed: string[]): string[] | null => {
 const cleanSex = (value: unknown): "M" | "F" | null =>
   value === "M" || value === "F" ? value : null;
 
-// Only the twelve generated avatars are allowed. Without this, `avatar_url` is
+// Only the listed generated avatars are allowed. Without this, `avatar_url` is
 // an arbitrary URL that every other player's browser would fetch.
 const cleanAvatar = (value: unknown): string | null =>
   typeof value == "string" && AVATAR_URLS.has(value) ? value : null;

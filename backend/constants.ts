@@ -18,6 +18,18 @@ export const AVATAR_SEEDS = [
   "necromancer",
   "archer",
   "shaman",
+  "barbarian",
+  "sorcerer",
+  "warlock",
+  "knight",
+  "assassin",
+  "alchemist",
+  "pirate",
+  "samurai",
+  "wizard",
+  "gladiator",
+  "witch",
+  "hunter",
 ];
 
 export const avatarUrl = (seed: string) =>
