@@ -18,7 +18,7 @@ import {
   RAZZE,
 } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
-import { MutableRef } from "preact/hooks";
+import { MutableRef, useEffect, useRef } from "preact/hooks";
 
 // Which avatar is highlighted comes straight from `current`, so the picker always
 // reflects the player it is editing rather than a second copy of that state.
@@ -112,13 +112,16 @@ export const PlayerModel = createModel((init: Player) => {
       player.value = preplayer.value;
     },
     async sendChanges(code: string) {
+      // Snapshot first: edits made while the request is in flight must stay
+      // marked as unsaved instead of being swallowed by this save.
+      const sent = player.value;
       const res = await fetch("/api/updateplayer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, player: player.value }),
+        body: JSON.stringify({ code, player: sent }),
       });
       if (!res.ok) return false;
-      preplayer.value = player.value; // mark current state as saved
+      preplayer.value = sent; // mark what was sent as saved
       return true;
     },
   };
@@ -193,11 +196,14 @@ export function PlayerEditor(
   },
 ) {
   const saving = useSignal(false);
+  const failed = useSignal(false);
+  const failedFor = useRef<Player | null>(null);
   const editingIdentity = useSignal(false);
   const removing = useSignal(false);
 
   const save = async () => {
     saving.value = true;
+    const sent = playerM.player.value;
     const ok = await playerM.sendChanges(code);
     // Only tell the other devices once the server actually accepted the change.
     if (ok) {
@@ -207,10 +213,21 @@ export function PlayerEditor(
           player: playerM.player.value,
         }),
       );
-      editingIdentity.value = false;
     }
+    failed.value = !ok;
+    failedFor.current = ok ? null : sent; // do not retry the same state forever
     saving.value = false;
   };
+
+  // Changes are saved by themselves shortly after the last edit. An empty name
+  // is skipped because the server would reject it; it saves once a name is back.
+  const current = playerM.player.value;
+  useEffect(() => {
+    if (!playerM.ischanged.value || saving.value) return;
+    if (current.name.trim() === "" || failedFor.current === current) return;
+    const timer = setTimeout(save, 600);
+    return () => clearTimeout(timer);
+  }, [current, saving.value]);
 
   const remove = async () => {
     const target = playerM.player.value;
@@ -378,24 +395,13 @@ export function PlayerEditor(
       />
 
       <div className="grow"></div>
-      <div className="space-x-4 mb-2">
-        <button
-          type="button"
-          className="btn join-item"
-          onClick={() => playerM.cancelChanges()}
-          disabled={!playerM.ischanged.value || saving.value}
-        >
-          Cancella
-        </button>
-        <button
-          type="button"
-          className="btn btn-neutral join-item"
-          onClick={save}
-          disabled={!playerM.ischanged.value || saving.value}
-        >
-          {saving.value ? "Salvataggio..." : "Salva"}
-        </button>
-      </div>
+      <p className="text-sm opacity-70 mb-2" role="status">
+        {failed.value
+          ? "Salvataggio non riuscito, riprovo alla prossima modifica"
+          : saving.value || playerM.ischanged.value
+          ? "Salvataggio..."
+          : "Salvato"}
+      </p>
       {canRemove && (
         <button
           type="button"
