@@ -1,6 +1,8 @@
 import { createModel, useComputed, useSignal } from "@preact/signals";
 import {
   TbGenderFemale,
+  TbChevronLeft,
+  TbChevronRight,
   TbGenderMale,
   TbMinus,
   TbPencil,
@@ -10,6 +12,7 @@ import {
 } from "@preact-icons/tb";
 import type { Card, Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import {
+  AVATAR_COLOR_OPTIONS,
   AVATAR_OPTIONS,
   AVATAR_SEEDS,
   type AvatarOptionName,
@@ -37,57 +40,66 @@ const PART_LABELS: Record<AvatarOptionName, string> = {
   mouth: "Bocca",
 };
 
-// Which avatar is highlighted comes straight from `current`, so the picker always
-// reflects the player it is editing rather than a second copy of that state.
-// The seed gives the base character; each part below can then be chosen on its own.
+// Shows the single face of `current`. Each feature has left/right arrows that
+// step through its options; skin and hair color use a color picker instead.
+const DEFAULT_COLOR = { hairColor: "6a4e35", skinColor: "ecad80" };
+
 export function AvatarPicker(
   { onSelect, current }: { onSelect: (a: string) => void; current: string },
 ) {
   const parsed = parseAvatar(current);
   const seed = parsed?.seed ?? AVATAR_SEEDS[0];
   const parts = parsed?.parts ?? {};
+  const step = (name: keyof typeof AVATAR_OPTIONS, dir: 1 | -1) => {
+    const list = AVATAR_OPTIONS[name];
+    const i = list.indexOf(parts[name] ?? "");
+    const next = i < 0
+      ? (dir == 1 ? 0 : list.length - 1)
+      : (i + dir + list.length) % list.length;
+    onSelect(avatarUrl(seed, { ...parts, [name]: list[next] }));
+  };
   return (
-    <div className="flex flex-col gap-2">
-      <div class="grid grid-cols-4 gap-3 p-2">
-        {AVATAR_SEEDS.map((s) => {
-          // Keep the chosen parts when only the base character changes.
-          const url = avatarUrl(s, parts);
-          return (
-            <div className="avatar" key={s} onClick={() => onSelect(url)}>
-              <div
-                className={s === seed
-                  ? "ring-base-300 rounded-xl ring-3 w-20"
-                  : "w-20"}
-              >
-                <img src={url} />
-              </div>
-            </div>
-          );
-        })}
+    <div className="flex flex-col items-center gap-2 p-2">
+      <div className="avatar">
+        <div className="rounded-xl w-32">
+          <img src={avatarUrl(seed, parts)} />
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 px-2">
-        {(Object.keys(AVATAR_OPTIONS) as AvatarOptionName[]).map((name) => (
-          <label className="flex flex-col text-xs" key={name}>
-            {PART_LABELS[name]}
-            <select
-              className="select select-xs"
-              value={parts[name] ?? ""}
-              onChange={(e) => {
-                const value = (e.currentTarget as HTMLSelectElement).value;
-                const next = { ...parts };
-                if (value === "") delete next[name];
-                else next[name] = value;
-                onSelect(avatarUrl(seed, next));
-              }}
-            >
-              <option value="">Casuale</option>
-              {AVATAR_OPTIONS[name].map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
+      {(Object.keys(AVATAR_OPTIONS) as (keyof typeof AVATAR_OPTIONS)[]).map((
+        name,
+      ) => (
+        <div className="flex items-center gap-2 text-xs" key={name}>
+          <button
+            type="button"
+            className="btn btn-xs btn-circle"
+            onClick={() => step(name, -1)}
+          >
+            <TbChevronLeft />
+          </button>
+          <span className="w-28 text-center">{PART_LABELS[name]}</span>
+          <button
+            type="button"
+            className="btn btn-xs btn-circle"
+            onClick={() => step(name, 1)}
+          >
+            <TbChevronRight />
+          </button>
+        </div>
+      ))}
+      {AVATAR_COLOR_OPTIONS.map((name) => (
+        <label className="flex items-center gap-2 text-xs" key={name}>
+          <span className="w-28 text-right">{PART_LABELS[name]}</span>
+          <input
+            type="color"
+            value={"#" + (parts[name] ?? DEFAULT_COLOR[name])}
+            onChange={(e) => {
+              const v = (e.currentTarget as HTMLInputElement).value.slice(1)
+                .toLowerCase();
+              onSelect(avatarUrl(seed, { ...parts, [name]: v }));
+            }}
+          />
+        </label>
+      ))}
     </div>
   );
 }

@@ -32,37 +32,31 @@ const range = (prefix: string, n: number) =>
 // are the ones DiceBear's adventurer style accepts; the server only lets these
 // through, so the list is also the whitelist.
 export const AVATAR_OPTIONS: Record<
-  "hair" | "hairColor" | "skinColor" | "eyes" | "mouth",
+  "hair" | "eyes" | "mouth",
   readonly string[]
 > = {
   hair: [...range("short", 19), ...range("long", 26)],
-  hairColor: [
-    "0e0e0e",
-    "3eac2c",
-    "6a4e35",
-    "85c2c6",
-    "796a45",
-    "562306",
-    "592454",
-    "ab2a18",
-    "ac6511",
-    "afafaf",
-    "b9a05f",
-    "cb6820",
-    "dba3be",
-    "e5d7a3",
-  ],
-  skinColor: ["f2d3b1", "ecad80", "9e5622", "763900"],
   eyes: range("variant", 26),
   mouth: range("variant", 30),
 };
 
-export type AvatarOptionName = keyof typeof AVATAR_OPTIONS;
+// Skin and hair color are free choices from a color picker: six hex digits, no "#".
+export const AVATAR_COLOR_OPTIONS = ["hairColor", "skinColor"] as const;
+export const isHexColor = (v: string) => /^[0-9a-f]{6}$/.test(v);
+
+export type AvatarOptionName =
+  | keyof typeof AVATAR_OPTIONS
+  | typeof AVATAR_COLOR_OPTIONS[number];
 export type AvatarParts = Partial<Record<AvatarOptionName, string>>;
 
 export const avatarUrl = (seed: string, parts: AvatarParts = {}) => {
   const params = new URLSearchParams({ seed });
-  for (const name of Object.keys(AVATAR_OPTIONS) as AvatarOptionName[]) {
+  for (
+    const name of [
+      ...Object.keys(AVATAR_OPTIONS),
+      ...AVATAR_COLOR_OPTIONS,
+    ] as AvatarOptionName[]
+  ) {
     const value = parts[name];
     if (value != undefined) params.set(name, value);
   }
@@ -86,11 +80,14 @@ export const parseAvatar = (
       if (!AVATAR_SEEDS.includes(value)) return null;
       seed = value;
     } else if (Object.hasOwn(AVATAR_OPTIONS, key)) {
-      const name = key as AvatarOptionName;
+      const name = key as keyof typeof AVATAR_OPTIONS;
       if (!AVATAR_OPTIONS[name].includes(value)) {
         return null;
       }
       parts[name] = value;
+    } else if ((AVATAR_COLOR_OPTIONS as readonly string[]).includes(key)) {
+      if (!isHexColor(value)) return null;
+      parts[key as AvatarOptionName] = value;
     } else return null;
   }
   // Rebuilding must give back the same string, so no odd encodings slip through.
