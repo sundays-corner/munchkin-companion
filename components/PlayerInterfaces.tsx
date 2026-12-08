@@ -3,6 +3,7 @@ import {
   TbGenderFemale,
   TbChevronLeft,
   TbChevronRight,
+  TbDice5,
   TbGenderMale,
   TbMinus,
   TbPencil,
@@ -16,6 +17,7 @@ import {
   AVATAR_OPTIONS,
   AVATAR_SEEDS,
   type AvatarOptionName,
+  type AvatarParts,
   avatarUrl,
   CLASSES,
   MAX_CARD_MODIFIER,
@@ -58,6 +60,18 @@ export function AvatarPicker(
       : (i + dir + list.length) % list.length;
     onSelect(avatarUrl(seed, { ...parts, [name]: list[next] }));
   };
+  const pick = <T,>(list: readonly T[]) =>
+    list[Math.floor(Math.random() * list.length)];
+  const randomize = () => {
+    const random: AvatarParts = {};
+    const names = Object.keys(AVATAR_OPTIONS) as (keyof typeof AVATAR_OPTIONS)[];
+    for (const name of names) random[name] = pick(AVATAR_OPTIONS[name]);
+    for (const name of AVATAR_COLOR_OPTIONS) {
+      random[name] = Math.floor(Math.random() * 0x1000000).toString(16)
+        .padStart(6, "0");
+    }
+    onSelect(avatarUrl(seed, random));
+  };
   return (
     <div className="flex flex-col items-center gap-2 p-2">
       <div className="avatar">
@@ -65,6 +79,9 @@ export function AvatarPicker(
           <img src={avatarUrl(seed, parts)} />
         </div>
       </div>
+      <button type="button" className="btn btn-sm" onClick={randomize}>
+        <TbDice5 /> Casuale
+      </button>
       {(Object.keys(AVATAR_OPTIONS) as (keyof typeof AVATAR_OPTIONS)[]).map((
         name,
       ) => (

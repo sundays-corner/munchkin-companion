@@ -317,15 +317,13 @@ fi
 echo "==> Building"
 deno task build
 
-# `deno serve` prints its bind address, 0.0.0.0, which is not a usable
-# destination - browsers may show a blank page for it. Print the real LAN URL.
-LAN_IP=$(deno eval --quiet \
-  'const { getLanIp } = await import("./backend/utils.ts"); console.log(getLanIp() ?? "localhost");' \
-  2> /dev/null || echo "localhost")
+# Prod listens on localhost only (deno serve would default to 0.0.0.0), so the
+# link printed below is the same host and port.
+HOST=localhost
 
 echo "==> Starting app in prod mode on port $PORT"
-echo "    Open http://${LAN_IP}:${PORT}/  (not the 0.0.0.0 address printed below)"
+echo "    Open http://${HOST}:${PORT}/"
 # Not `deno task start`: deno serve only honours --port before the script path,
 # and a task appends its arguments after it, where they are treated as script
 # arguments and silently ignored.
-exec deno serve -A --port "$PORT" _fresh/server.js
+exec deno serve -A --host "$HOST" --port "$PORT" _fresh/server.js
