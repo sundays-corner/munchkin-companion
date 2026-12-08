@@ -1,7 +1,6 @@
 import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import {
-  AVATAR_SEEDS,
-  avatarUrl,
+  parseAvatar,
   CLASSES,
   MAX_EQUIPAGGIAMENTO,
   MAX_LEVEL,
@@ -13,8 +12,6 @@ import {
 // document and rendered on every other player's device. Whatever is not checked
 // here is whatever a player can make the others' browsers display or store.
 // Each validator returns the cleaned value, or null when the input is unusable.
-
-const AVATAR_URLS = new Set(AVATAR_SEEDS.map(avatarUrl));
 
 export type PlayerFields = Pick<
   Player,
@@ -56,10 +53,10 @@ const fromList = (value: unknown, allowed: string[]): string[] | null => {
 const cleanSex = (value: unknown): "M" | "F" | null =>
   value === "M" || value === "F" ? value : null;
 
-// Only the twelve generated avatars are allowed. Without this, `avatar_url` is
-// an arbitrary URL that every other player's browser would fetch.
+// Only avatars built from the known seeds and part options are allowed. Without
+// this, `avatar_url` is an arbitrary URL that every other player's browser would fetch.
 const cleanAvatar = (value: unknown): string | null =>
-  typeof value == "string" && AVATAR_URLS.has(value) ? value : null;
+  parseAvatar(value) != null ? value as string : null;
 
 // Returns the cleaned fields, or a message naming the first problem found.
 export const validatePlayerFields = (input: unknown): PlayerFields | string => {

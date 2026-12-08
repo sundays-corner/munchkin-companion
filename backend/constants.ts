@@ -20,8 +20,82 @@ export const AVATAR_SEEDS = [
   "shaman",
 ];
 
-export const avatarUrl = (seed: string) =>
-  `https://api.dicebear.com/7.x/adventurer/svg?seed=${seed}`;
+const AVATAR_BASE = "https://api.dicebear.com/7.x/adventurer/svg";
+
+const range = (prefix: string, n: number) =>
+  Array.from(
+    { length: n },
+    (_, i) => prefix + String(i + 1).padStart(2, "0"),
+  );
+
+// Each avatar part can be picked on its own on top of the base seed. The values
+// are the ones DiceBear's adventurer style accepts; the server only lets these
+// through, so the list is also the whitelist.
+export const AVATAR_OPTIONS: Record<
+  "hair" | "hairColor" | "skinColor" | "eyes" | "mouth",
+  readonly string[]
+> = {
+  hair: [...range("short", 19), ...range("long", 26)],
+  hairColor: [
+    "0e0e0e",
+    "3eac2c",
+    "6a4e35",
+    "85c2c6",
+    "796a45",
+    "562306",
+    "592454",
+    "ab2a18",
+    "ac6511",
+    "afafaf",
+    "b9a05f",
+    "cb6820",
+    "dba3be",
+    "e5d7a3",
+  ],
+  skinColor: ["f2d3b1", "ecad80", "9e5622", "763900"],
+  eyes: range("variant", 26),
+  mouth: range("variant", 30),
+};
+
+export type AvatarOptionName = keyof typeof AVATAR_OPTIONS;
+export type AvatarParts = Partial<Record<AvatarOptionName, string>>;
+
+export const avatarUrl = (seed: string, parts: AvatarParts = {}) => {
+  const params = new URLSearchParams({ seed });
+  for (const name of Object.keys(AVATAR_OPTIONS) as AvatarOptionName[]) {
+    const value = parts[name];
+    if (value != undefined) params.set(name, value);
+  }
+  return `${AVATAR_BASE}?${params}`;
+};
+
+// Reads an avatar URL back into its seed and parts. Returns null for anything
+// that is not exactly what avatarUrl can produce.
+export const parseAvatar = (
+  url: unknown,
+): { seed: string; parts: AvatarParts } | null => {
+  if (typeof url != "string" || !url.startsWith(AVATAR_BASE + "?")) return null;
+  const params = new URLSearchParams(url.slice(AVATAR_BASE.length + 1));
+  const seen = new Set<string>();
+  let seed: string | null = null;
+  const parts: AvatarParts = {};
+  for (const [key, value] of params) {
+    if (seen.has(key)) return null;
+    seen.add(key);
+    if (key == "seed") {
+      if (!AVATAR_SEEDS.includes(value)) return null;
+      seed = value;
+    } else if (Object.hasOwn(AVATAR_OPTIONS, key)) {
+      const name = key as AvatarOptionName;
+      if (!AVATAR_OPTIONS[name].includes(value)) {
+        return null;
+      }
+      parts[name] = value;
+    } else return null;
+  }
+  // Rebuilding must give back the same string, so no odd encodings slip through.
+  return seed != null && avatarUrl(seed, parts) === url ? { seed, parts } : null;
+};
 
 export const MAX_LEVEL = 10;
 export const MAX_NAME_LENGTH = 30;

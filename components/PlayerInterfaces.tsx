@@ -10,37 +10,78 @@ import {
 } from "@preact-icons/tb";
 import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
 import {
+  AVATAR_OPTIONS,
   AVATAR_SEEDS,
+  type AvatarOptionName,
   avatarUrl,
   CLASSES,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
+  parseAvatar,
   RAZZE,
 } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { MutableRef, useEffect, useRef } from "preact/hooks";
 
+const PART_LABELS: Record<AvatarOptionName, string> = {
+  hair: "Capelli",
+  hairColor: "Colore capelli",
+  skinColor: "Pelle",
+  eyes: "Occhi",
+  mouth: "Bocca",
+};
+
 // Which avatar is highlighted comes straight from `current`, so the picker always
 // reflects the player it is editing rather than a second copy of that state.
+// The seed gives the base character; each part below can then be chosen on its own.
 export function AvatarPicker(
   { onSelect, current }: { onSelect: (a: string) => void; current: string },
 ) {
+  const parsed = parseAvatar(current);
+  const seed = parsed?.seed ?? AVATAR_SEEDS[0];
+  const parts = parsed?.parts ?? {};
   return (
-    <div class="grid grid-cols-4 gap-3 p-2">
-      {AVATAR_SEEDS.map((seed) => {
-        const url = avatarUrl(seed);
-        return (
-          <div className="avatar" key={seed} onClick={() => onSelect(url)}>
-            <div
-              className={url === current
-                ? "ring-base-300 rounded-xl ring-3 w-20"
-                : "w-20"}
-            >
-              <img src={url} />
+    <div className="flex flex-col gap-2">
+      <div class="grid grid-cols-4 gap-3 p-2">
+        {AVATAR_SEEDS.map((s) => {
+          // Keep the chosen parts when only the base character changes.
+          const url = avatarUrl(s, parts);
+          return (
+            <div className="avatar" key={s} onClick={() => onSelect(url)}>
+              <div
+                className={s === seed
+                  ? "ring-base-300 rounded-xl ring-3 w-20"
+                  : "w-20"}
+              >
+                <img src={url} />
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-2 px-2">
+        {(Object.keys(AVATAR_OPTIONS) as AvatarOptionName[]).map((name) => (
+          <label className="flex flex-col text-xs" key={name}>
+            {PART_LABELS[name]}
+            <select
+              className="select select-xs"
+              value={parts[name] ?? ""}
+              onChange={(e) => {
+                const value = (e.currentTarget as HTMLSelectElement).value;
+                const next = { ...parts };
+                if (value === "") delete next[name];
+                else next[name] = value;
+                onSelect(avatarUrl(seed, next));
+              }}
+            >
+              <option value="">Casuale</option>
+              {AVATAR_OPTIONS[name].map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
     </div>
   );
 }
