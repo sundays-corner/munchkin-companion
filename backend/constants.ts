@@ -112,4 +112,3 @@ export const cardsModifier = (p: { cards?: { modifier: number }[] }) =>
 export const playerPower = (
   p: { level: number; equipaggiamento: number; cards?: { modifier: number }[] },
 ) => p.level + p.equipaggiamento + cardsModifier(p);
-export const MAX_ORO = 99999;

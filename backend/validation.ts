@@ -9,7 +9,6 @@ import {
   MAX_EQUIPAGGIAMENTO,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
-  MAX_ORO,
   RAZZE,
 } from "@/backend/constants.ts";
 
@@ -28,7 +27,6 @@ export type PlayerFields = Pick<
   | "races"
   | "equipaggiamento"
   | "cards"
-  | "oro"
 >;
 
 const cleanName = (value: unknown): string | null => {
@@ -120,12 +118,6 @@ export const validatePlayerFields = (input: unknown): PlayerFields | string => {
     return `equipaggiamento must be a whole number between 0 and ${MAX_EQUIPAGGIAMENTO}`;
   }
 
-  // Players stored before the money counter existed send no value: that is 0.
-  const oro = wholeNumber(p.oro ?? 0, 0, MAX_ORO);
-  if (oro == null) {
-    return `oro must be a whole number between 0 and ${MAX_ORO}`;
-  }
-
   const classes = fromList(p.classes, CLASSES);
   if (classes == null) return "classes contains an unknown value";
 
@@ -145,7 +137,6 @@ export const validatePlayerFields = (input: unknown): PlayerFields | string => {
     classes,
     races,
     equipaggiamento,
-    oro,
     cards,
   };
 };

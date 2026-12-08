@@ -19,7 +19,6 @@ interface Player {
   races: string[];
   equipaggiamento: number;
   cards?: Card[]; // missing on games saved before cards existed
-  oro: number; // money; older games have none, treated as 0
   updated_at: Date;
 }
 
