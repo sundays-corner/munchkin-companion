@@ -18,18 +18,6 @@ export const AVATAR_SEEDS = [
   "necromancer",
   "archer",
   "shaman",
-  "barbarian",
-  "sorcerer",
-  "warlock",
-  "knight",
-  "assassin",
-  "alchemist",
-  "pirate",
-  "samurai",
-  "wizard",
-  "gladiator",
-  "witch",
-  "hunter",
 ];
 
 const AVATAR_BASE = "https://api.dicebear.com/7.x/adventurer/svg";
@@ -124,4 +112,3 @@ export const cardsModifier = (p: { cards?: { modifier: number }[] }) =>
 export const playerPower = (
   p: { level: number; equipaggiamento: number; cards?: { modifier: number }[] },
 ) => p.level + p.equipaggiamento + cardsModifier(p);
-export const MAX_ORO = 99999;

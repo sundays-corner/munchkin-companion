@@ -202,6 +202,7 @@ export const PlayerModel = createModel((init: Player) => {
     },
   };
 });
+const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
 export type PlayerModelInstance = InstanceType<typeof PlayerModel>;
 
 // Classes and races are both "pick any number from a fixed list", rendered as a
@@ -463,32 +464,27 @@ export function PlayerEditor(
         </div>
       )}
 
-      <div className="text-center">
-        <p>Livello:</p>
-        <p className="text-3xl font-extrabold">
-          {playerM.player.value.level}
-        </p>
-        <div className="join pt-3 flex justify-center">
-          <button
-            type="button"
-            className="btn btn-neutral btn-sm join-item"
-            aria-label="Meno livello"
-            disabled={playerM.player.value.level <= 1}
-            onClick={() =>
-              playerM.edit({ level: playerM.player.value.level - 1 })}
-          >
-            <TbMinus />
-          </button>
-          <button
-            type="button"
-            className="btn btn-neutral btn-sm join-item"
-            aria-label="Più livello"
-            disabled={playerM.player.value.level >= MAX_LEVEL}
-            onClick={() =>
-              playerM.edit({ level: playerM.player.value.level + 1 })}
-          >
-            <TbPlus />
-          </button>
+      Livello:
+      <div className="w-full max-w-xs">
+        <input
+          type="range"
+          min={1}
+          max={LEVELS.length}
+          step="1"
+          value={playerM.player.value.level}
+          className="range range-sm"
+          onInput={(e) =>
+            playerM.edit({
+              level: parseInt((e.currentTarget as HTMLInputElement).value, 10),
+            })}
+        />
+        <div className="flex justify-between px-2.5 mt-2 text-xs">
+          {LEVELS.map((n: number) => <span key={n}>|</span>)}
+        </div>
+        <div className="flex justify-between px-2.5 mt-2 text-xs">
+          {LEVELS.map((n: number) => (
+            <span key={n}>{String(n).padStart(2, "0")}</span>
+          ))}
         </div>
       </div>
 
@@ -543,35 +539,6 @@ export function PlayerEditor(
               <TbPlus />
             </button>
           </div>
-        </div>
-      </div>
-
-      <div className="text-center">
-        <p>Oro:</p>
-        <p className="text-3xl font-extrabold">
-          {playerM.player.value.oro ?? 0}
-        </p>
-        <div className="join pt-3 flex justify-center">
-          <button
-            type="button"
-            className="btn btn-neutral btn-sm join-item"
-            aria-label="Meno oro"
-            onClick={() =>
-              playerM.edit({
-                oro: Math.max(0, (playerM.player.value.oro ?? 0) - 1),
-              })}
-          >
-            <TbMinus />
-          </button>
-          <button
-            type="button"
-            className="btn btn-neutral btn-sm join-item"
-            aria-label="Più oro"
-            onClick={() =>
-              playerM.edit({ oro: (playerM.player.value.oro ?? 0) + 1 })}
-          >
-            <TbPlus />
-          </button>
         </div>
       </div>
 
