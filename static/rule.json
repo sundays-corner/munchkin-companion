@@ -69,13 +69,31 @@
     "id": "classes",
     "icon": "🧙",
     "title": "Classi",
-    "content": "Puoi avere <strong>una sola classe</strong> alla volta. Puoi perderla con una maledizione.<br/><br/><strong>Guerriero</strong> — Berserker: scarta 2 carte qualsiasi per aggiungere +1 alla tua forza di combattimento. Puoi farlo più volte nello stesso combattimento.<br/><br/><strong>Mago</strong> — Lancia un Incantesimo: usa qualsiasi carta oggetto dalla mano come se fosse un oggetto monouso (effetto istantaneo, poi scartala). Non puoi usare questa abilità se indossi armatura.<br/><br/><strong>Ladro</strong> — Pugnalata alla Schiena: durante il combattimento di un altro giocatore, puoi aggiungere +2 alla forza del mostro. Se quel giocatore fugge, rubi una carta dalla sua mano.<br/><br/><strong>Chierico</strong> — Scaccia i Non-Morti: scarta 3 carte qualsiasi per distruggere automaticamente un mostro Non-Morto (senza tesori né livello)."
+    "content": "Puoi avere <strong>una sola classe</strong> alla volta (due con <strong>Super Munchkin</strong>). Puoi perderla con una maledizione.<br/><br/><strong>Guerriero</strong> — Berserker: scarta 2 carte qualsiasi per aggiungere +1 alla tua forza di combattimento. Puoi farlo più volte nello stesso combattimento.<br/><br/><strong>Mago</strong> — Lancia un Incantesimo: usa qualsiasi carta oggetto dalla mano come se fosse un oggetto monouso (effetto istantaneo, poi scartala). Non puoi usare questa abilità se indossi armatura.<br/><br/><strong>Ladro</strong> — Pugnalata alla Schiena: durante il combattimento di un altro giocatore, puoi aggiungere +2 alla forza del mostro. Se quel giocatore fugge, rubi una carta dalla sua mano.<br/><br/><strong>Chierico</strong> — Scaccia i Non-Morti: scarta 3 carte qualsiasi per distruggere automaticamente un mostro Non-Morto (senza tesori né livello).<br/><br/><strong>Bardo</strong> e <strong>Ranger</strong> — il loro potere è scritto sulla carta della classe."
   },
   {
     "id": "races",
     "icon": "🧝",
     "title": "Razze",
-    "content": "Puoi avere <strong>una sola razza</strong> alla volta. Puoi perderla con una maledizione.<br/><br/><strong>Elfo</strong> — ogni volta che aiuti un altro giocatore a uccidere un mostro, sali di <strong>1 livello</strong> (in aggiunta ai tesori concordati).<br/><br/><strong>Nano</strong> — puoi portare un numero illimitato di oggetti <strong>Grandi</strong>.<br/><br/><strong>Halfling</strong> — puoi scartare 1 carta qualsiasi per fuggire <strong>automaticamente</strong> da un mostro, senza lanciare il dado.<br/><br/><strong>Umano</strong> — nessun potere speciale, ma nessuna restrizione razziale."
+    "content": "Puoi avere <strong>una sola razza</strong> alla volta (due con <strong>Mezzosangue</strong>). Puoi perderla con una maledizione.<br/><br/><strong>Elfo</strong> — ogni volta che aiuti un altro giocatore a uccidere un mostro, sali di <strong>1 livello</strong> (in aggiunta ai tesori concordati).<br/><br/><strong>Nano</strong> — puoi portare un numero illimitato di oggetti <strong>Grandi</strong>.<br/><br/><strong>Halfling</strong> — puoi scartare 1 carta qualsiasi per fuggire <strong>automaticamente</strong> da un mostro, senza lanciare il dado.<br/><br/><strong>Orco</strong>, <strong>Gnomo</strong> e <strong>Centauro</strong> — il loro potere è scritto sulla carta della razza.<br/><br/><strong>Umano</strong> — nessun potere speciale, ma nessuna restrizione razziale."
+  },
+  {
+    "id": "super-munchkin",
+    "icon": "🌟",
+    "title": "Super Munchkin e Mezzosangue",
+    "content": "<strong>Super Munchkin</strong>: giocala insieme a una classe e puoi averne <strong>due</strong>. Hai i vantaggi di entrambe e nessuno dei loro svantaggi. Se perdi la carta Super Munchkin, tieni una sola delle due classi.<br/><br/><strong>Mezzosangue</strong>: lo stesso per le razze. Con due razze hai i vantaggi di entrambe; con una sola razza sei mezzo umano, e ne tieni i vantaggi senza gli svantaggi.<br/><br/>Nell'app attiva <strong>Super Munchkin</strong> o <strong>Mezzosangue</strong> sulla scheda del giocatore per poter scegliere la seconda classe o razza. Spegnendoli si tiene solo la prima."
+  },
+  {
+    "id": "steeds",
+    "icon": "🦖",
+    "title": "Destrieri (Munchkin 9)",
+    "content": "I <strong>Destrieri</strong> sono nel mazzo Porta. Puoi averne <strong>uno solo</strong>, salvo con una carta Imbroglio!.<br/><br/>Sono Oggetti e seguono le regole normali degli Oggetti: tutto ciò che colpisce un Oggetto colpisce anche un Destriero. Sono <strong>Grandi</strong>, ma non contano nel limite degli oggetti Grandi: portano sé stessi.<br/><br/><strong>Combattere un Destriero</strong>: se peschi un Destriero a faccia in su puoi trattarlo come un mostro. Il suo Livello è il <strong>doppio del bonus</strong> scritto in cima alla carta; se lo sconfiggi prendi un Tesoro e sali di un livello. Si possono giocare Potenziamenti Mostro su di lui. Cose Brutte: perdi un livello.<br/><br/><strong>Carino</strong> e <strong>Rosa Spinoso</strong> potenziano i Destrieri (Rosa Spinoso anche altri Oggetti); una volta giocati non si spostano.<br/><br/>Il bonus del Destriero va contato nell'equipaggiamento."
+  },
+  {
+    "id": "hirelings",
+    "icon": "🧑‍🔬",
+    "title": "Tirapiedi (Munchkin 9)",
+    "content": "In questa espansione i <strong>Tirapiedi</strong> sono carte Porta. Puoi giocarne uno in qualsiasi momento, anche in combattimento, ma puoi averne <strong>uno solo</strong> in gioco. Se ne peschi uno a faccia in su e non puoi o non vuoi giocarlo, mettilo in mano. Puoi scartarlo quando vuoi.<br/><br/>Tranne Rexy, i Tirapiedi non sono Oggetti e non si scambiano.<br/><br/><strong>Sacrificio</strong>: se perdi un combattimento, invece di tirare per fuggire puoi scartare il Tirapiedi e ciò che porta. Fuggi automaticamente da tutti i mostri, anche se una carta dice che la fuga è impossibile. Se qualcuno ti aiutava, decidi tu se fugge anche lui o deve tirare.<br/><br/>Con una carta Imbroglio! puoi avere un secondo Tirapiedi, o fargli portare un oggetto che normalmente non potrebbe.<br/><br/>Il sesso di un Tirapiedi conta solo per le reazioni dei mostri: è quello mostrato sulla carta."
   },
   {
     "id": "cards",

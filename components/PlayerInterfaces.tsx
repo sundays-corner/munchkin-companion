@@ -15,6 +15,8 @@ import {
   CLASSES,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
+  maxClasses,
+  maxRaces,
   RAZZE,
 } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
@@ -126,13 +128,14 @@ export const PlayerModel = createModel((init: Player) => {
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
 export type PlayerModelInstance = InstanceType<typeof PlayerModel>;
 
-// Classes and races are both "pick any number from a fixed list", rendered as a
-// row of daisyUI button-checkboxes.
+// Classes and races are both "pick up to `max` from a fixed list", rendered as a
+// row of daisyUI button-checkboxes. At the limit the unpicked ones are disabled.
 function TagPicker(
-  { options, selected, onChange, className }: {
+  { options, selected, onChange, max, className }: {
     options: string[];
     selected: string[];
     onChange: (v: string[]) => void;
+    max: number;
     className?: string;
   },
 ) {
@@ -145,6 +148,7 @@ function TagPicker(
           type="checkbox"
           aria-label={option}
           checked={selected.includes(option)}
+          disabled={!selected.includes(option) && selected.length >= max}
           onChange={(e) => {
             const checked = (e.target as HTMLInputElement).checked;
             onChange(
@@ -192,6 +196,8 @@ export function PlayerEditor(
     onRemoved?: () => void;
   },
 ) {
+  const superMunchkin = playerM.player.value.super_munchkin ?? false;
+  const mezzosangue = playerM.player.value.mezzosangue ?? false;
   const saving = useSignal(false);
   const editingIdentity = useSignal(false);
   const removing = useSignal(false);
@@ -369,13 +375,48 @@ export function PlayerEditor(
         className="mt-6"
         options={CLASSES}
         selected={playerM.player.value.classes}
+        max={maxClasses(superMunchkin)}
         onChange={(classes) => playerM.edit({ classes })}
       />
       <TagPicker
         options={RAZZE}
         selected={playerM.player.value.races}
+        max={maxRaces(mezzosangue)}
         onChange={(races) => playerM.edit({ races })}
       />
+      <div className="flex justify-center gap-6 mt-2">
+        <label className="label text-sm">
+          <input
+            type="checkbox"
+            className="toggle toggle-sm"
+            checked={superMunchkin}
+            onChange={(e) => {
+              const on = (e.target as HTMLInputElement).checked;
+              // Losing the card drops the second class.
+              playerM.edit({
+                super_munchkin: on,
+                classes: playerM.player.value.classes.slice(0, maxClasses(on)),
+              });
+            }}
+          />
+          Super Munchkin
+        </label>
+        <label className="label text-sm">
+          <input
+            type="checkbox"
+            className="toggle toggle-sm"
+            checked={mezzosangue}
+            onChange={(e) => {
+              const on = (e.target as HTMLInputElement).checked;
+              playerM.edit({
+                mezzosangue: on,
+                races: playerM.player.value.races.slice(0, maxRaces(on)),
+              });
+            }}
+          />
+          Mezzosangue
+        </label>
+      </div>
 
       <div className="grow"></div>
       <div className="space-x-4 mb-2">

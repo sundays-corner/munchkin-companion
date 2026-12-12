@@ -1,7 +1,8 @@
 {
   "nodeModulesDir": "manual",
   "tasks": {
-    "check": "deno fmt --check . && deno lint . && deno check",
+    "check": "deno fmt --check . && deno lint . && deno check && deno test",
+    "test": "deno test",
     "dev": "vite --host",
     "build": "vite build",
     "start": "deno serve -A _fresh/server.js",

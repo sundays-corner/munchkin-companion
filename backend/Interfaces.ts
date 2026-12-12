@@ -8,6 +8,10 @@ interface Player {
   level: number;
   classes: string[];
   races: string[];
+  // Super Munchkin / Mezzosangue cards in play. Optional: games saved before
+  // they existed have neither, which means false.
+  super_munchkin?: boolean;
+  mezzosangue?: boolean;
   equipaggiamento: number;
   updated_at: Date;
 }

@@ -18,7 +18,17 @@ export default define.page(function Home() {
       </div>
       <footer className="footer sm:footer-horizontal footer-center bg-base-300 text-base-content p-4">
         <aside>
-          <p>Munchkin Companion · Steve Jackson Games fan app <br/> by <b>Bisca, Rick, Zanzi</b> <a href="https://github.com/Zanzibarr/munchkin-companion" target="_blank" class="ml-2"><TbBrandGithubFilled size={25} class="inline!"/></a></p>
+          <p>
+            Munchkin Companion · Steve Jackson Games fan app <br /> by{" "}
+            <b>Bisca, Rick, Zanzi</b>{" "}
+            <a
+              href="https://github.com/Zanzibarr/munchkin-companion"
+              target="_blank"
+              class="ml-2"
+            >
+              <TbBrandGithubFilled size={25} class="inline!" />
+            </a>
+          </p>
         </aside>
       </footer>
     </div>

@@ -6,6 +6,8 @@ import {
   MAX_EQUIPAGGIAMENTO,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
+  maxClasses,
+  maxRaces,
   RAZZE,
 } from "@/backend/constants.ts";
 
@@ -24,6 +26,8 @@ export type PlayerFields = Pick<
   | "level"
   | "classes"
   | "races"
+  | "super_munchkin"
+  | "mezzosangue"
   | "equipaggiamento"
 >;
 
@@ -97,7 +101,33 @@ export const validatePlayerFields = (input: unknown): PlayerFields | string => {
   const races = fromList(p.races, RAZZE);
   if (races == null) return "races contains an unknown value";
 
-  return { name, sex, avatar_url, level, classes, races, equipaggiamento };
+  // Missing means the card is not in play (older clients never send them).
+  const super_munchkin = p.super_munchkin ?? false;
+  if (typeof super_munchkin != "boolean") {
+    return "super_munchkin must be true or false";
+  }
+  const mezzosangue = p.mezzosangue ?? false;
+  if (typeof mezzosangue != "boolean") {
+    return "mezzosangue must be true or false";
+  }
+  if (classes.length > maxClasses(super_munchkin)) {
+    return "a second class needs Super Munchkin";
+  }
+  if (races.length > maxRaces(mezzosangue)) {
+    return "a second race needs Mezzosangue";
+  }
+
+  return {
+    name,
+    sex,
+    avatar_url,
+    level,
+    classes,
+    races,
+    super_munchkin,
+    mezzosangue,
+    equipaggiamento,
+  };
 };
 
 // The join form sends only these three; the rest of the player is server-set.

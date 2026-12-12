@@ -2,8 +2,30 @@
 // what comes back. Keeping one copy is what stops the two from drifting apart
 // and letting an unexpected value through validation.
 
-export const CLASSES = ["Guerriero", "Mago", "Ladro", "Chierico", "Bardo"];
-export const RAZZE = ["Umano", "Elfo", "Halfling", "Nano", "Orco", "Gnomo"];
+// Munchkin 9 (Cretini Cretacei / Jurassic Snark) reprints the classic classes and
+// races and adds the Ranger and the Centaur.
+export const CLASSES = [
+  "Guerriero",
+  "Mago",
+  "Ladro",
+  "Chierico",
+  "Bardo",
+  "Ranger",
+];
+export const RAZZE = [
+  "Umano",
+  "Elfo",
+  "Halfling",
+  "Nano",
+  "Orco",
+  "Gnomo",
+  "Centauro",
+];
+
+// One class and one race at a time; Super Munchkin allows a second class and
+// Mezzosangue (Half-Breed) a second race.
+export const maxClasses = (superMunchkin: boolean) => superMunchkin ? 2 : 1;
+export const maxRaces = (mezzosangue: boolean) => mezzosangue ? 2 : 1;
 
 export const AVATAR_SEEDS = [
   "warrior",
