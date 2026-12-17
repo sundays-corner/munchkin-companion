@@ -1,5 +1,13 @@
 import { ObjectId } from "https://deno.land/x/mongo@v0.34.0/deps.ts";
 
+// A card a player has in play: shown to everyone, its bonus (negative for a
+// malus) counted in the player's power.
+interface TableCard {
+  name: string;
+  bonus: number;
+  effect: string;
+}
+
 interface Player {
   usersessionid: string;
   name: string;
@@ -13,6 +21,8 @@ interface Player {
   super_munchkin?: boolean;
   mezzosangue?: boolean;
   equipaggiamento: number;
+  // Optional: games saved before cards existed have none.
+  cards?: TableCard[];
   updated_at: Date;
 }
 
@@ -38,4 +48,4 @@ interface Rule {
   content: string;
 }
 
-export type { Game, Player, PlayerJoin, Rule };
+export type { Game, Player, PlayerJoin, Rule, TableCard };

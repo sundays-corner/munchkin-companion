@@ -15,10 +15,74 @@ import {
   TbTools,
   TbTrash,
 } from "@preact-icons/tb";
-import type { Player } from "@/backend/Interfaces.ts";
+import type { Player, TableCard } from "@/backend/Interfaces.ts";
+import { cardTotals, playerPower } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
 import { qrcode } from "@libs/qrcode";
 import { MutableRef } from "preact/hooks";
+
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+// A player's cards on the table, read-only, with their bonuses and maluses added
+// up. `onRemove` adds a remove button to each card (the player's own sheet).
+export function CardList(
+  { cards, onRemove }: {
+    cards: TableCard[];
+    onRemove?: (index: number) => void;
+  },
+) {
+  if (cards.length === 0) {
+    return (
+      <p className="text-sm opacity-60 text-center">Nessuna carta in gioco</p>
+    );
+  }
+  const { bonus, malus } = cardTotals({ cards });
+  return (
+    <div className="flex flex-col gap-1 w-full">
+      {cards.map((card, i) => (
+        <div
+          key={i}
+          className="flex items-start gap-2 bg-base-100 rounded-box p-2"
+        >
+          <span
+            className={"badge badge-sm " +
+              (card.bonus > 0
+                ? "badge-success"
+                : card.bonus < 0
+                ? "badge-error"
+                : "badge-neutral")}
+          >
+            {signed(card.bonus)}
+          </span>
+          <div className="grow text-left">
+            <div className="font-semibold text-sm">{card.name}</div>
+            {card.effect && (
+              <div className="text-xs opacity-70 whitespace-pre-line">
+                {card.effect}
+              </div>
+            )}
+          </div>
+          {onRemove && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              aria-label={`Togli ${card.name}`}
+              onClick={() => onRemove(i)}
+            >
+              <TbTrash />
+            </button>
+          )}
+        </div>
+      ))}
+      <p className="text-sm text-center">
+        Bonus <b className="text-success">{signed(bonus)}</b> · Malus{" "}
+        <b className="text-error">{malus === 0 ? "0" : `${malus}`}</b> · Totale
+        {" "}
+        <b>{signed(bonus + malus)}</b>
+      </p>
+    </div>
+  );
+}
 
 // `onSelect` turns the rows into buttons; the host uses it to pick whose sheet to edit.
 export function Classifica(
@@ -43,7 +107,7 @@ export function Classifica(
             </div>
             <span className="font-semibold grow text-left">{player.name}</span>
             <span className="text-sm opacity-70">
-              Pot. {player.level + player.equipaggiamento}
+              Pot. {playerPower(player)}
             </span>
             <span className="badge badge-neutral">Liv. {player.level}</span>
           </>
@@ -60,12 +124,21 @@ export function Classifica(
             </button>
           )
           : (
-            <div
+            // Anyone can open a player to read the cards they have in play.
+            <details
               key={player.usersessionid}
-              className="flex items-center gap-3 bg-base-200 rounded-box p-2"
+              className="bg-base-200 rounded-box"
             >
-              {row}
-            </div>
+              <summary className="flex items-center gap-3 p-2 cursor-pointer list-none">
+                {row}
+                <span className="text-xs opacity-60">
+                  {(player.cards ?? []).length} carte
+                </span>
+              </summary>
+              <div className="p-2 pt-0">
+                <CardList cards={player.cards ?? []} />
+              </div>
+            </details>
           );
       })}
     </div>

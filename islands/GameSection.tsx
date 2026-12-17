@@ -15,6 +15,7 @@ import { useSignal } from "@preact/signals";
 import raw_rules from "../static/rule.json" with { type: "json" };
 import type { Game, Player, Rule } from "@/backend/Interfaces.ts";
 import { MessageType } from "@/backend/enum.ts";
+import { playerPower } from "@/backend/constants.ts";
 import {
   AbsoluteSection,
   Classifica,
@@ -116,7 +117,7 @@ const CombatSection = (
     selected.value.includes(p.usersessionid)
   );
   const teamPower = team.reduce(
-    (sum: number, p: Player) => sum + p.level + p.equipaggiamento,
+    (sum: number, p: Player) => sum + playerPower(p),
     0,
   ) +
     teamModifier.value;
@@ -157,7 +158,7 @@ const CombatSection = (
                 </div>
                 <span className="grow">{p.name}</span>
                 <span className="text-sm opacity-70">
-                  {p.level + p.equipaggiamento}
+                  {playerPower(p)}
                 </span>
               </label>
             ))}

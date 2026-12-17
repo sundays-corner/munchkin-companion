@@ -66,6 +66,7 @@ const newPlayer = (session: string, join: PlayerJoin): Player => ({
   super_munchkin: false,
   mezzosangue: false,
   equipaggiamento: 0,
+  cards: [],
   updated_at: new Date(),
 });
 

@@ -8,18 +8,24 @@ import {
   TbTrash,
   TbUser,
 } from "@preact-icons/tb";
-import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
+import type { Player, PlayerJoin, TableCard } from "@/backend/Interfaces.ts";
 import {
   AVATAR_SEEDS,
   avatarUrl,
   CLASSES,
+  MAX_CARD_BONUS,
+  MAX_CARD_EFFECT_LENGTH,
+  MAX_CARD_NAME_LENGTH,
+  MAX_CARDS,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
   maxClasses,
   maxRaces,
+  playerPower,
   RAZZE,
 } from "@/backend/constants.ts";
 import { MessageType } from "@/backend/enum.ts";
+import { CardList } from "@/components/GameSubComponents.tsx";
 import { MutableRef } from "preact/hooks";
 
 // Which avatar is highlighted comes straight from `current`, so the picker always
@@ -163,6 +169,98 @@ function TagPicker(
   );
 }
 
+// The player's cards on the table: the list, with a remove button on each, and
+// a small form to add one. Saved with the rest of the sheet.
+function CardsEditor(
+  { cards, onChange }: {
+    cards: TableCard[];
+    onChange: (cards: TableCard[]) => void;
+  },
+) {
+  const name = useSignal("");
+  const bonus = useSignal(0);
+  const effect = useSignal("");
+  const canAdd = name.value.trim() !== "" && cards.length < MAX_CARDS;
+
+  const add = () => {
+    if (!canAdd) return;
+    onChange([...cards, {
+      name: name.value.trim(),
+      bonus: bonus.value,
+      effect: effect.value.trim(),
+    }]);
+    name.value = "";
+    bonus.value = 0;
+    effect.value = "";
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-2 w-full max-w-xs mt-4">
+      <p className="font-semibold">Carte in gioco</p>
+      <CardList
+        cards={cards}
+        onRemove={(i) => onChange(cards.filter((_, j) => j !== i))}
+      />
+      <input
+        type="text"
+        className="input input-sm w-full"
+        placeholder="Nome carta, es. Elmo del Coraggio"
+        maxLength={MAX_CARD_NAME_LENGTH}
+        value={name.value}
+        onInput={(e) => {
+          name.value = (e.currentTarget as HTMLInputElement).value;
+        }}
+      />
+      <div className="flex items-center gap-2 w-full">
+        <span className="text-sm">Bonus/malus</span>
+        <div className="join">
+          <button
+            type="button"
+            className="btn btn-neutral btn-xs join-item"
+            aria-label="Meno"
+            onClick={() => {
+              bonus.value = Math.max(-MAX_CARD_BONUS, bonus.value - 1);
+            }}
+          >
+            <TbMinus />
+          </button>
+          <span className="btn btn-xs join-item no-animation pointer-events-none">
+            {bonus.value > 0 ? `+${bonus.value}` : bonus.value}
+          </span>
+          <button
+            type="button"
+            className="btn btn-neutral btn-xs join-item"
+            aria-label="Più"
+            onClick={() => {
+              bonus.value = Math.min(MAX_CARD_BONUS, bonus.value + 1);
+            }}
+          >
+            <TbPlus />
+          </button>
+        </div>
+      </div>
+      <textarea
+        className="textarea textarea-sm w-full"
+        placeholder="Effetto (facoltativo)"
+        maxLength={MAX_CARD_EFFECT_LENGTH}
+        rows={2}
+        value={effect.value}
+        onInput={(e) => {
+          effect.value = (e.currentTarget as HTMLTextAreaElement).value;
+        }}
+      />
+      <button
+        type="button"
+        className="btn btn-sm"
+        onClick={add}
+        disabled={!canAdd}
+      >
+        <TbPlus /> Aggiungi carta
+      </button>
+    </div>
+  );
+}
+
 // Builds the model inside its own component so that a `key` on this element
 // remounts it and picks up a different player: PlayerModel's useSignal keeps the
 // value it was first created with and ignores later init arguments.
@@ -250,7 +348,7 @@ export function PlayerEditor(
         <div className="stat">
           <div className="stat-title">Totale Potenza</div>
           <div className="stat-value text-center">
-            {playerM.player.value.equipaggiamento + playerM.player.value.level}
+            {playerPower(playerM.player.value)}
           </div>
         </div>
         <div className="stat text-secondary">
@@ -417,6 +515,11 @@ export function PlayerEditor(
           Mezzosangue
         </label>
       </div>
+
+      <CardsEditor
+        cards={playerM.player.value.cards ?? []}
+        onChange={(cards) => playerM.edit({ cards })}
+      />
 
       <div className="grow"></div>
       <div className="space-x-4 mb-2">

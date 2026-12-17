@@ -1,8 +1,12 @@
-import type { Player, PlayerJoin } from "@/backend/Interfaces.ts";
+import type { Player, PlayerJoin, TableCard } from "@/backend/Interfaces.ts";
 import {
   AVATAR_SEEDS,
   avatarUrl,
   CLASSES,
+  MAX_CARD_BONUS,
+  MAX_CARD_EFFECT_LENGTH,
+  MAX_CARD_NAME_LENGTH,
+  MAX_CARDS,
   MAX_EQUIPAGGIAMENTO,
   MAX_LEVEL,
   MAX_NAME_LENGTH,
@@ -29,6 +33,7 @@ export type PlayerFields = Pick<
   | "super_munchkin"
   | "mezzosangue"
   | "equipaggiamento"
+  | "cards"
 >;
 
 const cleanName = (value: unknown): string | null => {
@@ -53,6 +58,46 @@ const fromList = (value: unknown, allowed: string[]): string[] | null => {
   for (const item of value) {
     if (typeof item != "string" || !allowed.includes(item)) return null;
     if (!out.includes(item)) out.push(item);
+  }
+  return out;
+};
+
+// Card names and effects are free text shown on every device. Preact escapes
+// them, so only the type, the length and control characters need checking.
+// deno-lint-ignore no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f]/;
+const cleanText = (value: unknown, min: number, max: number): string | null => {
+  if (typeof value != "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length >= min && trimmed.length <= max &&
+      !CONTROL.test(trimmed)
+    ? trimmed
+    : null;
+};
+
+// Returns the cleaned cards, or a message naming the first problem found.
+const cleanCards = (value: unknown): TableCard[] | string => {
+  // Missing means no cards (older clients never send them).
+  if (value == null) return [];
+  if (!Array.isArray(value)) return "cards must be a list";
+  if (value.length > MAX_CARDS) return `at most ${MAX_CARDS} cards`;
+  const out: TableCard[] = [];
+  for (const item of value) {
+    if (item == null || typeof item != "object") return "invalid card";
+    const c = item as Record<string, unknown>;
+    const name = cleanText(c.name, 1, MAX_CARD_NAME_LENGTH);
+    if (name == null) {
+      return `card name must be 1-${MAX_CARD_NAME_LENGTH} characters`;
+    }
+    const bonus = wholeNumber(c.bonus, -MAX_CARD_BONUS, MAX_CARD_BONUS);
+    if (bonus == null) {
+      return `card bonus must be a whole number between -${MAX_CARD_BONUS} and ${MAX_CARD_BONUS}`;
+    }
+    const effect = cleanText(c.effect ?? "", 0, MAX_CARD_EFFECT_LENGTH);
+    if (effect == null) {
+      return `card effect must be at most ${MAX_CARD_EFFECT_LENGTH} characters`;
+    }
+    out.push({ name, bonus, effect });
   }
   return out;
 };
@@ -117,6 +162,9 @@ export const validatePlayerFields = (input: unknown): PlayerFields | string => {
     return "a second race needs Mezzosangue";
   }
 
+  const cards = cleanCards(p.cards);
+  if (typeof cards == "string") return cards;
+
   return {
     name,
     sex,
@@ -127,6 +175,7 @@ export const validatePlayerFields = (input: unknown): PlayerFields | string => {
     super_munchkin,
     mezzosangue,
     equipaggiamento,
+    cards,
   };
 };
 
